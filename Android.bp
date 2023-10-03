@@ -1,0 +1,17 @@
+// This target generates both static lib and dynamic lib
+android_library {
+    name: "google-satellite",
+    owner: "google",
+    static_libs: [
+        "androidx.annotation_annotation",
+    ],
+    srcs: [
+        "src/**/*.java",
+        "src/**/*.aidl",
+    ],
+    aidl: {
+        local_include_dirs: [
+	        "src/com/google/android/satellite",
+	    ],
+    },
+}
