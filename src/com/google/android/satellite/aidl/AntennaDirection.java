@@ -17,7 +17,6 @@
 package com.google.android.satellite.aidl;
 
 import android.annotation.NonNull;
-import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -34,10 +33,7 @@ import java.util.Objects;
  * positive Y pointing towards right of the phone screen and negative Y pointing towards left X axis
  * is orthogonal to the Y-Z plane (phone screen), pointing away from the phone screen for positive X
  * and pointing away from back of the phone for negative X.
- *
- * @hide
  */
-@SystemApi
 public final class AntennaDirection implements Parcelable {
     /** Antenna x axis direction. */
     private float mX;

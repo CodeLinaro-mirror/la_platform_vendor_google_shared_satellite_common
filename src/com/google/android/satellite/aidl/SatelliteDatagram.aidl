@@ -16,9 +16,6 @@
 
 package com.google.android.satellite.aidl;
 
-/**
- * @hide
- */
 parcelable SatelliteDatagram {
     /**
      * The contents of this datagram as a byte array.
