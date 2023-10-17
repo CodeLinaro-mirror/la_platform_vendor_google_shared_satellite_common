@@ -20,7 +20,6 @@ import com.google.android.satellite.aidl.SatelliteCapabilities;
 
 /**
  * Consumer pattern for a request that receives a SatelliteCapabilities from the SatelliteService.
- * @hide
  */
 oneway interface ISatelliteCapabilitiesConsumer {
     void accept(in SatelliteCapabilities result);
