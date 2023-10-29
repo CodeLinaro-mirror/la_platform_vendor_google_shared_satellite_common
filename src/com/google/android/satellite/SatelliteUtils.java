@@ -1,0 +1,142 @@
+/*
+ * Copyright (C) 2023 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.google.android.satellite;
+
+import com.google.android.satellite.aidl.IBooleanConsumer;
+import com.google.android.satellite.aidl.IIntegerConsumer;
+import com.google.android.satellite.aidl.ISatelliteCapabilitiesConsumer;
+import com.google.android.satellite.aidl.SatelliteDatagram;
+
+public class SatelliteUtils {
+
+    public static final class SatelliteEnabledRequest {
+        public final IIntegerConsumer mErrorCallback;
+        public final boolean mEnableSatellite;
+        public final boolean mEnableDemoMode;
+
+        SatelliteEnabledRequest(
+                boolean enableSatellite, boolean enableDemoMode, IIntegerConsumer errorCallback) {
+            this.mEnableSatellite = enableSatellite;
+            this.mEnableDemoMode = enableDemoMode;
+            this.mErrorCallback = errorCallback;
+        }
+    }
+
+    public static final class SatelliteIntBoolConsumer {
+        public final IIntegerConsumer mErrorCallback;
+        public final IBooleanConsumer mCallback;
+
+        SatelliteIntBoolConsumer(IIntegerConsumer errorCallback,
+                                 IBooleanConsumer callback) {
+            this.mErrorCallback = errorCallback;
+            this.mCallback = callback;
+        }
+    }
+
+    public static final class SatelliteIsEnabledRequest {
+        public final IIntegerConsumer mResultCallback;
+        public final IBooleanConsumer mCallback;
+
+        SatelliteIsEnabledRequest(IIntegerConsumer resultCallback,
+                                  IBooleanConsumer callback) {
+            this.mResultCallback = resultCallback;
+            this.mCallback = callback;
+        }
+    }
+
+    public static final class SatelliteCapabilities {
+        public final IIntegerConsumer mErrorCallback;
+        public final ISatelliteCapabilitiesConsumer mCallback;
+
+        SatelliteCapabilities(IIntegerConsumer errorCallback,
+                              ISatelliteCapabilitiesConsumer callback) {
+            this.mErrorCallback = errorCallback;
+            this.mCallback = callback;
+        }
+    }
+
+    public static final class SatelliteIntIntConsumer {
+        public final IIntegerConsumer mErrorCallback;
+        public final IIntegerConsumer mCallback;
+
+        SatelliteIntIntConsumer(IIntegerConsumer errorCallback,
+                                IIntegerConsumer callback) {
+            this.mErrorCallback = errorCallback;
+            this.mCallback = callback;
+        }
+    }
+
+    public static final class SatelliteProvision {
+        public final String mToken;
+        public final byte[] mProvisionData;
+        public final IIntegerConsumer mErrorCallback;
+
+        SatelliteProvision(String token, byte[] provisionData,
+                           IIntegerConsumer errorCallback) {
+            this.mToken = token;
+            this.mProvisionData = provisionData;
+            this.mErrorCallback = errorCallback;
+        }
+    }
+
+    public static final class SatelliteDeProvision {
+        public final String mToken;
+        public final IIntegerConsumer mErrorCallback;
+
+        SatelliteDeProvision(String token, IIntegerConsumer errorCallback) {
+            this.mToken = token;
+            this.mErrorCallback = errorCallback;
+        }
+    }
+
+    public static class SatelliteEnabledListening {
+        public final boolean mEnable;
+        public final int mTimeout;
+        public final IIntegerConsumer mErrorCallback;
+
+        SatelliteEnabledListening(boolean enable, int timeout,
+                                  IIntegerConsumer errorCallback) {
+            this.mEnable = enable;
+            this.mTimeout = timeout;
+            this.mErrorCallback = errorCallback;
+        }
+    }
+
+    public static class SatelliteEnableCellularMode {
+        public final boolean mEnable;
+        public final IIntegerConsumer mErrorCallback;
+
+        SatelliteEnableCellularMode(boolean enable,
+                                    IIntegerConsumer errorCallback) {
+            this.mEnable = enable;
+            this.mErrorCallback = errorCallback;
+        }
+    }
+
+    public static class SatelliteSendDatagram {
+        SatelliteDatagram mDatagram;
+        boolean mIsEmergency;
+        IIntegerConsumer mErrorCallback;
+
+        SatelliteSendDatagram(SatelliteDatagram datagram, boolean isEmergency,
+                              IIntegerConsumer errorCallback) {
+            this.mDatagram = datagram;
+            this.mIsEmergency = isEmergency;
+            this.mErrorCallback = errorCallback;
+        }
+    }
+}

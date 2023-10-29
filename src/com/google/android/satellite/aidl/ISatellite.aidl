@@ -1,0 +1,60 @@
+/* Copyright (C) 2023 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.google.android.satellite.aidl;
+
+import com.google.android.satellite.aidl.IBooleanConsumer;
+import com.google.android.satellite.aidl.IIntegerConsumer;
+import com.google.android.satellite.aidl.ISatelliteCapabilitiesConsumer;
+import com.google.android.satellite.aidl.ISatelliteListener;
+import com.google.android.satellite.aidl.SatelliteDatagram;
+
+/**
+ * Interface for vendor satellite service.
+ */
+oneway interface ISatellite
+{
+    void createSatelliteServiceProvider();
+    void removeSatelliteServiceProvider();
+    void setSatelliteListener(in ISatelliteListener listener);
+    void requestSatelliteListeningEnabled(in boolean enable, in int timeout,
+            in IIntegerConsumer resultCallback);
+    void enableCellularModemWhileSatelliteModeIsOn(in boolean enabled,
+        in IIntegerConsumer errorCallback);
+    void requestSatelliteEnabled(in boolean enableSatellite, in boolean enableDemoMode,
+            in IIntegerConsumer resultCallback);
+    void requestIsSatelliteEnabled(in IIntegerConsumer resultCallback,
+            in IBooleanConsumer callback);
+    void requestIsSatelliteSupported(in IIntegerConsumer resultCallback,
+            in IBooleanConsumer callback);
+    void requestSatelliteCapabilities(in IIntegerConsumer resultCallback,
+            in ISatelliteCapabilitiesConsumer callback);
+    void startSendingSatellitePointingInfo(in IIntegerConsumer resultCallback);
+    void stopSendingSatellitePointingInfo(in IIntegerConsumer resultCallback);
+    void provisionSatelliteService(in String token, in byte[] provisionData,
+            in IIntegerConsumer resultCallback);
+    void deprovisionSatelliteService(in String token, in IIntegerConsumer resultCallback);
+    void requestIsSatelliteProvisioned(in IIntegerConsumer resultCallback,
+            in IBooleanConsumer callback);
+    void pollPendingSatelliteDatagrams(in IIntegerConsumer resultCallback);
+    void sendSatelliteDatagram(in SatelliteDatagram datagram, in boolean isEmergency,
+            in IIntegerConsumer resultCallback);
+    void requestSatelliteModemState(in IIntegerConsumer resultCallback,
+            in IIntegerConsumer callback);
+    void requestIsSatelliteCommunicationAllowedForCurrentLocation(
+            in IIntegerConsumer resultCallback, in IBooleanConsumer callback);
+    void requestTimeForNextSatelliteVisibility(in IIntegerConsumer resultCallback,
+            in IIntegerConsumer callback);
+}
