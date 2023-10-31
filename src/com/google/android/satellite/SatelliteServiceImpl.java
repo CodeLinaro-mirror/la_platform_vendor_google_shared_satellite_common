@@ -1,0 +1,522 @@
+/*
+ * Copyright (C) 2023 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.google.android.satellite;
+
+import android.app.Service;
+import android.content.Intent;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.Message;
+import android.os.RemoteException;
+import android.util.Log;
+
+import com.google.android.satellite.SatelliteUtils.SatelliteCapabilities;
+import com.google.android.satellite.SatelliteUtils.SatelliteDeProvision;
+import com.google.android.satellite.SatelliteUtils.SatelliteEnableCellularMode;
+import com.google.android.satellite.SatelliteUtils.SatelliteEnabledListening;
+import com.google.android.satellite.SatelliteUtils.SatelliteEnabledRequest;
+import com.google.android.satellite.SatelliteUtils.SatelliteIntBoolConsumer;
+import com.google.android.satellite.SatelliteUtils.SatelliteIntIntConsumer;
+import com.google.android.satellite.SatelliteUtils.SatelliteIsEnabledRequest;
+import com.google.android.satellite.SatelliteUtils.SatelliteProvision;
+import com.google.android.satellite.SatelliteUtils.SatelliteSendDatagram;
+import com.google.android.satellite.aidl.IBooleanConsumer;
+import com.google.android.satellite.aidl.IIntegerConsumer;
+import com.google.android.satellite.aidl.ISatellite;
+import com.google.android.satellite.aidl.ISatelliteCapabilitiesConsumer;
+import com.google.android.satellite.aidl.ISatelliteListener;
+import com.google.android.satellite.aidl.SatelliteDatagram;
+
+/**
+ * Base implementation of vendor satellite service. Any vendor service wishing to provide satellite
+ * services should extend this class and implement all methods that the service supports.
+ *
+ * @hide
+ */
+public abstract class SatelliteServiceImpl extends Service {
+    private static final String TAG = SatelliteServiceImpl.class.getSimpleName();
+    private static final int SATELLITE_SERVICE_REMOVE_SATELLITE_SERVICE_PROVIDER = 1;
+    private static final int SATELLITE_SERVICE_CREATE_SATELLITE_SERVICE_PROVIDER = 2;
+    private static final int SATELLITE_SERVICE_SET_LISTENER = 3;
+    private static final int SATELLITE_SERVICE_LISTENING_ENABLED = 4;
+    private static final int SATELLITE_SERVICE_ENABLE_CELLULAR_MODEM = 5;
+    private static final int SATELLITE_SERVICE_REQUEST_ENABLED = 6;
+    private static final int SATELLITE_SERVICE_REQUEST_IS_ENABLED = 7;
+    private static final int SATELLITE_SERVICE_REQUEST_IS_SUPPORTED = 8;
+    private static final int SATELLITE_SERVICE_REQUEST_SATELLITE_CAPABILITIES = 9;
+    private static final int SATELLITE_SERVICE_START_SENDING_POINTING_INFO = 10;
+    private static final int SATELLITE_SERVICE_STOP_SENDING_POINTING_INFO = 11;
+    private static final int SATELLITE_SERVICE_PROVISION_SATELLITE = 12;
+    private static final int SATELLITE_SERVICE_DEPROVISION_SATELLITE = 13;
+    private static final int SATELLITE_SERVICE_REQUEST_IS_PROVISIONED = 14;
+    private static final int SATELLITE_SERVICE_POLL_PENDING_DATAGRAM = 15;
+    private static final int SATELLITE_SERVICE_SEND_DATAGRAM = 16;
+    private static final int SATELLITE_SERVICE_REQUEST_MODEM_STATE = 17;
+    private static final int SATELLITE_SERVICE_COMMUNICATION_ALLOWED_FOR_CURRENT_LOCATION = 18;
+    private static final int SATELLITE_SERVICE_TIME_FOR_NEXT_VISIBILITY = 19;
+    public static final String SERVICE_INTERFACE =
+            "com.google.android.satellite.SatelliteServiceImpl";
+
+    private final HandlerThread mHandlerThread;
+    private final SatelliteServiceHandler mHandler;
+    private SatelliteServiceProvider mSatelliteServiceProvider = null;
+
+    /**
+     * The abstract class of the actual satellite service implementation. The satellite service
+     * provider must extend this class.
+     */
+    public abstract class SatelliteServiceProvider implements AutoCloseable {
+
+        public void setSatelliteListener(ISatelliteListener listener) {}
+
+        public void requestSatelliteListeningEnabled(
+                boolean enable, int timeout, IIntegerConsumer errorCallback) {}
+
+        public void enableCellularModemWhileSatelliteModeIsOn(
+                boolean enable, IIntegerConsumer errorCallback) {}
+
+        public void requestSatelliteEnabled(
+                boolean enableSatellite, boolean enableDemoMode, IIntegerConsumer errorCallback) {}
+
+        public void requestIsSatelliteEnabled(
+                IIntegerConsumer errorCallback, IBooleanConsumer callback) {}
+
+        public void requestIsSatelliteSupported(
+                IIntegerConsumer errorCallback, IBooleanConsumer callback) {}
+
+        public void requestSatelliteCapabilities(
+                IIntegerConsumer errorCallback, ISatelliteCapabilitiesConsumer callback) {}
+
+        public void startSendingSatellitePointingInfo(IIntegerConsumer errorCallback) {}
+
+        public void stopSendingSatellitePointingInfo(IIntegerConsumer errorCallback) {}
+
+        public void provisionSatelliteService(
+                String token, byte[] provisionData, IIntegerConsumer errorCallback) {}
+
+        public void deprovisionSatelliteService(String token, IIntegerConsumer errorCallback) {}
+
+        public void requestIsSatelliteProvisioned(
+                IIntegerConsumer errorCallback, IBooleanConsumer callback) {}
+
+        public void pollPendingSatelliteDatagrams(IIntegerConsumer errorCallback) {}
+
+        public void sendSatelliteDatagram(
+                SatelliteDatagram datagram, boolean isEmergency, IIntegerConsumer errorCallback) {}
+
+        public void requestSatelliteModemState(
+                IIntegerConsumer errorCallback, IIntegerConsumer callback) {}
+
+        public void requestIsSatelliteCommunicationAllowedForCurrentLocation(
+                IIntegerConsumer errorCallback, IBooleanConsumer callback) {}
+
+        public void requestTimeForNextSatelliteVisibility(
+                IIntegerConsumer errorCallback, IIntegerConsumer callback) {}
+
+        @Override
+        public abstract void close();
+    }
+
+    private class SatelliteServiceHandler extends Handler {
+
+        SatelliteServiceHandler(Looper looper) {
+            super(looper);
+        }
+
+        @Override
+        public void handleMessage(Message message) {
+            SatelliteServiceProvider serviceProvider = mSatelliteServiceProvider;
+            Log.d(TAG, "handleMessage: " + message.what);
+            switch (message.what) {
+                case SATELLITE_SERVICE_CREATE_SATELLITE_SERVICE_PROVIDER:
+                    serviceProvider = onCreateSatelliteServiceProvider();
+                    if (serviceProvider != null) {
+                        mSatelliteServiceProvider = serviceProvider;
+                    }
+                    break;
+                case SATELLITE_SERVICE_REMOVE_SATELLITE_SERVICE_PROVIDER:
+                    if (serviceProvider != null) {
+                        serviceProvider.close();
+                        mSatelliteServiceProvider = null;
+                    }
+                    break;
+                case SATELLITE_SERVICE_SET_LISTENER:
+                    if (mSatelliteServiceProvider == null) break;
+                    mSatelliteServiceProvider.setSatelliteListener(
+                            (ISatelliteListener) message.obj);
+                    break;
+                case SATELLITE_SERVICE_LISTENING_ENABLED:
+                    if (mSatelliteServiceProvider == null) break;
+                    SatelliteEnabledListening satelliteEnabledListening =
+                            (SatelliteEnabledListening) message.obj;
+                    mSatelliteServiceProvider.requestSatelliteListeningEnabled(
+                            satelliteEnabledListening.mEnable,
+                            satelliteEnabledListening.mTimeout,
+                            satelliteEnabledListening.mErrorCallback);
+                    break;
+                case SATELLITE_SERVICE_ENABLE_CELLULAR_MODEM:
+                    if (mSatelliteServiceProvider == null) break;
+                    SatelliteEnableCellularMode satelliteEnabledCellularMode =
+                            (SatelliteEnableCellularMode) message.obj;
+                    mSatelliteServiceProvider.enableCellularModemWhileSatelliteModeIsOn(
+                            satelliteEnabledCellularMode.mEnable,
+                            satelliteEnabledCellularMode.mErrorCallback);
+                    break;
+                case SATELLITE_SERVICE_REQUEST_ENABLED:
+                    if (mSatelliteServiceProvider == null) break;
+                    SatelliteEnabledRequest enabledRequest = (SatelliteEnabledRequest) message.obj;
+                    mSatelliteServiceProvider.requestSatelliteEnabled(
+                            enabledRequest.mEnableSatellite,
+                            enabledRequest.mEnableDemoMode,
+                            enabledRequest.mErrorCallback);
+                    break;
+                case SATELLITE_SERVICE_REQUEST_IS_ENABLED:
+                    if (mSatelliteServiceProvider == null) break;
+                    SatelliteIsEnabledRequest isEnabledRequest =
+                            (SatelliteIsEnabledRequest) message.obj;
+                    mSatelliteServiceProvider.requestIsSatelliteEnabled(
+                            isEnabledRequest.mResultCallback, isEnabledRequest.mCallback);
+                    break;
+                case SATELLITE_SERVICE_REQUEST_IS_SUPPORTED:
+                    if (mSatelliteServiceProvider == null) break;
+                    SatelliteIntBoolConsumer isSupportedRequest =
+                            (SatelliteIntBoolConsumer) message.obj;
+                    mSatelliteServiceProvider.requestIsSatelliteSupported(
+                            isSupportedRequest.mErrorCallback, isSupportedRequest.mCallback);
+                    break;
+                case SATELLITE_SERVICE_REQUEST_SATELLITE_CAPABILITIES:
+                    if (mSatelliteServiceProvider == null) break;
+                    SatelliteCapabilities capabilities = (SatelliteCapabilities) message.obj;
+                    mSatelliteServiceProvider.requestSatelliteCapabilities(
+                            capabilities.mErrorCallback, capabilities.mCallback);
+                    break;
+                case SATELLITE_SERVICE_START_SENDING_POINTING_INFO:
+                    if (mSatelliteServiceProvider == null) break;
+                    IIntegerConsumer errorCallback = (IIntegerConsumer) message.obj;
+                    mSatelliteServiceProvider.startSendingSatellitePointingInfo(errorCallback);
+                    break;
+                case SATELLITE_SERVICE_STOP_SENDING_POINTING_INFO:
+                    if (mSatelliteServiceProvider == null) break;
+                    IIntegerConsumer callback = (IIntegerConsumer) message.obj;
+                    mSatelliteServiceProvider.stopSendingSatellitePointingInfo(callback);
+                    break;
+                case SATELLITE_SERVICE_PROVISION_SATELLITE:
+                    if (mSatelliteServiceProvider == null) break;
+                    SatelliteProvision satelliteProvision = (SatelliteProvision) message.obj;
+                    mSatelliteServiceProvider.provisionSatelliteService(
+                            satelliteProvision.mToken,
+                            satelliteProvision.mProvisionData,
+                            satelliteProvision.mErrorCallback);
+                    break;
+                case SATELLITE_SERVICE_DEPROVISION_SATELLITE:
+                    if (mSatelliteServiceProvider == null) break;
+                    SatelliteDeProvision satelliteDeProvision = (SatelliteDeProvision) message.obj;
+                    mSatelliteServiceProvider.deprovisionSatelliteService(
+                            satelliteDeProvision.mToken, satelliteDeProvision.mErrorCallback);
+                    break;
+                case SATELLITE_SERVICE_REQUEST_IS_PROVISIONED:
+                    if (mSatelliteServiceProvider == null) break;
+                    SatelliteIntBoolConsumer isProvisioned = (SatelliteIntBoolConsumer) message.obj;
+                    mSatelliteServiceProvider.requestIsSatelliteProvisioned(
+                            isProvisioned.mErrorCallback, isProvisioned.mCallback);
+                    break;
+                case SATELLITE_SERVICE_POLL_PENDING_DATAGRAM:
+                    if (mSatelliteServiceProvider == null) break;
+                    IIntegerConsumer datagramCallback = (IIntegerConsumer) message.obj;
+                    mSatelliteServiceProvider.pollPendingSatelliteDatagrams(datagramCallback);
+                    break;
+                case SATELLITE_SERVICE_SEND_DATAGRAM:
+                    if (mSatelliteServiceProvider == null) break;
+                    SatelliteSendDatagram datagram = (SatelliteSendDatagram) message.obj;
+                    mSatelliteServiceProvider.sendSatelliteDatagram(
+                            datagram.mDatagram, datagram.mIsEmergency, datagram.mErrorCallback);
+                    break;
+                case SATELLITE_SERVICE_REQUEST_MODEM_STATE:
+                    if (mSatelliteServiceProvider == null) break;
+                    SatelliteIntIntConsumer modemState = (SatelliteIntIntConsumer) message.obj;
+                    mSatelliteServiceProvider.requestSatelliteModemState(
+                            modemState.mErrorCallback, modemState.mCallback);
+                    break;
+                case SATELLITE_SERVICE_COMMUNICATION_ALLOWED_FOR_CURRENT_LOCATION:
+                    if (mSatelliteServiceProvider == null) break;
+                    SatelliteIntBoolConsumer commForCurrentLocation =
+                            (SatelliteIntBoolConsumer) message.obj;
+                    mSatelliteServiceProvider
+                            .requestIsSatelliteCommunicationAllowedForCurrentLocation(
+                                    commForCurrentLocation.mErrorCallback,
+                                    commForCurrentLocation.mCallback);
+
+                    break;
+                case SATELLITE_SERVICE_TIME_FOR_NEXT_VISIBILITY:
+                    if (mSatelliteServiceProvider == null) break;
+                    SatelliteIntIntConsumer nextVisibility = (SatelliteIntIntConsumer) message.obj;
+                    mSatelliteServiceProvider.requestTimeForNextSatelliteVisibility(
+                            nextVisibility.mErrorCallback, nextVisibility.mCallback);
+                    break;
+                default:
+                    break;
+            }
+        }
+    }
+
+    /**
+     * Create the instance of SatelliteServiceProvider. Satellite service provider must override
+     * this method to facilitate the creation of SatelliteServiceProvider instance. The Pixel
+     * satellite service will call this method after binding the satellite service.
+     *
+     * <p>This methead is guaranteed to be invoked in SatelliteServiceImpl's internal handler thread
+     * whose looper can be retrieved with Looper.myLooper() when override this method.
+     *
+     * @return SatelliteServiceProvider object. Null if failed to create the provider
+     */
+    public abstract SatelliteServiceProvider onCreateSatelliteServiceProvider();
+
+    /**
+     * Create SatelliteServiceImpl with handler in which methods being called from the
+     * PixelSatelliteService will execute.
+     */
+    public SatelliteServiceImpl() {
+        mHandlerThread = new HandlerThread(TAG);
+        mHandlerThread.start();
+
+        mHandler = new SatelliteServiceHandler(mHandlerThread.getLooper());
+        Log.d(TAG, "Satellite service created");
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        if (intent == null || !SERVICE_INTERFACE.equals(intent.getAction())) {
+            Log.d(TAG, "Unexpected intent " + intent);
+            return null;
+        }
+        return mBinder;
+    }
+
+    @Override
+    public boolean onUnbind(Intent intent) {
+        Message.obtain(mHandler, SATELLITE_SERVICE_REMOVE_SATELLITE_SERVICE_PROVIDER)
+                .sendToTarget();
+        return false;
+    }
+
+    @Override
+    public void onDestroy() {
+        mHandlerThread.getLooper().quitSafely();
+        super.onDestroy();
+    }
+
+    /** ISatellite stub implementation */
+    private final IBinder mBinder =
+            new ISatellite.Stub() {
+                @Override
+                public void createSatelliteServiceProvider() throws RemoteException {
+                    Message.obtain(mHandler, SATELLITE_SERVICE_CREATE_SATELLITE_SERVICE_PROVIDER)
+                            .sendToTarget();
+                }
+
+                @Override
+                public void removeSatelliteServiceProvider() throws RemoteException {
+                    Message.obtain(mHandler, SATELLITE_SERVICE_REMOVE_SATELLITE_SERVICE_PROVIDER)
+                            .sendToTarget();
+                }
+
+                @Override
+                public void setSatelliteListener(ISatelliteListener listener)
+                        throws RemoteException {
+                    Message.obtain(
+                                    mHandler,
+                                    SATELLITE_SERVICE_REMOVE_SATELLITE_SERVICE_PROVIDER,
+                                    listener)
+                            .sendToTarget();
+                }
+
+                @Override
+                public void requestSatelliteListeningEnabled(
+                        boolean enable, int timeout, IIntegerConsumer errorCallback)
+                        throws RemoteException {
+                    Message.obtain(
+                                    mHandler,
+                                    SATELLITE_SERVICE_LISTENING_ENABLED,
+                                    new SatelliteEnabledListening(enable, timeout, errorCallback))
+                            .sendToTarget();
+                }
+
+                @Override
+                public void enableCellularModemWhileSatelliteModeIsOn(
+                        boolean enable, IIntegerConsumer errorCallback) throws RemoteException {
+                    Message.obtain(
+                                    mHandler,
+                                    SATELLITE_SERVICE_ENABLE_CELLULAR_MODEM,
+                                    new SatelliteEnableCellularMode(enable, errorCallback))
+                            .sendToTarget();
+                }
+
+                @Override
+                public void requestSatelliteEnabled(
+                        boolean enableSatellite,
+                        boolean enableDemoMode,
+                        IIntegerConsumer errorCallback)
+                        throws RemoteException {
+                    Message.obtain(
+                                    mHandler,
+                                    SATELLITE_SERVICE_REQUEST_ENABLED,
+                                    new SatelliteEnabledRequest(
+                                            enableSatellite, enableDemoMode, errorCallback))
+                            .sendToTarget();
+                }
+
+                @Override
+                public void requestIsSatelliteEnabled(
+                        IIntegerConsumer resultCallback, IBooleanConsumer callback)
+                        throws RemoteException {
+                    Message.obtain(
+                                    mHandler,
+                                    SATELLITE_SERVICE_REQUEST_IS_ENABLED,
+                                    new SatelliteIsEnabledRequest(resultCallback, callback))
+                            .sendToTarget();
+                }
+
+                @Override
+                public void requestIsSatelliteSupported(
+                        IIntegerConsumer errorCallback, IBooleanConsumer callback)
+                        throws RemoteException {
+                    Message.obtain(
+                                    mHandler,
+                                    SATELLITE_SERVICE_REQUEST_IS_SUPPORTED,
+                                    new SatelliteIntBoolConsumer(errorCallback, callback))
+                            .sendToTarget();
+                }
+
+                @Override
+                public void requestSatelliteCapabilities(
+                        IIntegerConsumer errorCallback, ISatelliteCapabilitiesConsumer callback)
+                        throws RemoteException {
+                    Message.obtain(
+                                    mHandler,
+                                    SATELLITE_SERVICE_REQUEST_SATELLITE_CAPABILITIES,
+                                    new SatelliteCapabilities(errorCallback, callback))
+                            .sendToTarget();
+                }
+
+                @Override
+                public void startSendingSatellitePointingInfo(IIntegerConsumer errorCallback)
+                        throws RemoteException {
+                    Message.obtain(
+                                    mHandler,
+                                    SATELLITE_SERVICE_START_SENDING_POINTING_INFO,
+                                    errorCallback)
+                            .sendToTarget();
+                }
+
+                @Override
+                public void stopSendingSatellitePointingInfo(IIntegerConsumer errorCallback)
+                        throws RemoteException {
+                    Message.obtain(
+                                    mHandler,
+                                    SATELLITE_SERVICE_STOP_SENDING_POINTING_INFO,
+                                    errorCallback)
+                            .sendToTarget();
+                }
+
+                @Override
+                public void provisionSatelliteService(
+                        String token, byte[] provisionData, IIntegerConsumer errorCallback)
+                        throws RemoteException {
+                    Message.obtain(
+                                    mHandler,
+                                    SATELLITE_SERVICE_PROVISION_SATELLITE,
+                                    new SatelliteProvision(token, provisionData, errorCallback))
+                            .sendToTarget();
+                }
+
+                @Override
+                public void deprovisionSatelliteService(
+                        String token, IIntegerConsumer errorCallback) throws RemoteException {
+                    Message.obtain(
+                                    mHandler,
+                                    SATELLITE_SERVICE_DEPROVISION_SATELLITE,
+                                    new SatelliteDeProvision(token, errorCallback))
+                            .sendToTarget();
+                }
+
+                @Override
+                public void requestIsSatelliteProvisioned(
+                        IIntegerConsumer errorCallback, IBooleanConsumer callback)
+                        throws RemoteException {
+                    Message.obtain(
+                                    mHandler,
+                                    SATELLITE_SERVICE_REQUEST_IS_PROVISIONED,
+                                    new SatelliteIntBoolConsumer(errorCallback, callback))
+                            .sendToTarget();
+                }
+
+                @Override
+                public void pollPendingSatelliteDatagrams(IIntegerConsumer errorCallback)
+                        throws RemoteException {
+                    Message.obtain(mHandler, SATELLITE_SERVICE_POLL_PENDING_DATAGRAM, errorCallback)
+                            .sendToTarget();
+                }
+
+                @Override
+                public void sendSatelliteDatagram(
+                        SatelliteDatagram datagram,
+                        boolean isEmergency,
+                        IIntegerConsumer errorCallback)
+                        throws RemoteException {
+                    Message.obtain(
+                                    mHandler,
+                                    SATELLITE_SERVICE_SEND_DATAGRAM,
+                                    new SatelliteSendDatagram(datagram, isEmergency, errorCallback))
+                            .sendToTarget();
+                }
+
+                @Override
+                public void requestSatelliteModemState(
+                        IIntegerConsumer errorCallback, IIntegerConsumer callback)
+                        throws RemoteException {
+                    Message.obtain(
+                                    mHandler,
+                                    SATELLITE_SERVICE_REQUEST_MODEM_STATE,
+                                    new SatelliteIntIntConsumer(errorCallback, callback))
+                            .sendToTarget();
+                }
+
+                @Override
+                public void requestIsSatelliteCommunicationAllowedForCurrentLocation(
+                        IIntegerConsumer errorCallback, IBooleanConsumer callback)
+                        throws RemoteException {
+                    Message.obtain(
+                                    mHandler,
+                                    SATELLITE_SERVICE_COMMUNICATION_ALLOWED_FOR_CURRENT_LOCATION,
+                                    new SatelliteIntBoolConsumer(errorCallback, callback))
+                            .sendToTarget();
+                }
+
+                @Override
+                public void requestTimeForNextSatelliteVisibility(
+                        IIntegerConsumer errorCallback, IIntegerConsumer callback)
+                        throws RemoteException {
+                    Message.obtain(
+                                    mHandler,
+                                    SATELLITE_SERVICE_TIME_FOR_NEXT_VISIBILITY,
+                                    new SatelliteIntIntConsumer(errorCallback, callback))
+                            .sendToTarget();
+                }
+            };
+}
