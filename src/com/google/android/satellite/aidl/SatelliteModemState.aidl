@@ -16,9 +16,6 @@
 
 package com.google.android.satellite.aidl;
 
-/**
- * {@hide}
- */
 @Backing(type="int")
 enum SatelliteModemState {
     /**

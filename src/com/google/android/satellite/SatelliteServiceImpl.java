@@ -341,7 +341,7 @@ public abstract class SatelliteServiceImpl extends Service {
                         throws RemoteException {
                     Message.obtain(
                                     mHandler,
-                                    SATELLITE_SERVICE_REMOVE_SATELLITE_SERVICE_PROVIDER,
+                                    SATELLITE_SERVICE_SET_LISTENER,
                                     listener)
                             .sendToTarget();
                 }

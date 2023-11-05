@@ -16,9 +16,6 @@
 
 package com.google.android.satellite.aidl;
 
-/**
- * @hide
- */
 parcelable PointingInfo {
     /**
      * Satellite azimuth in degrees.
