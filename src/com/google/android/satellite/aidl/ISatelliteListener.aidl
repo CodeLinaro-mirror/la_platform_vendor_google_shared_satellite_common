@@ -21,9 +21,6 @@ import com.google.android.satellite.aidl.PointingInfo;
 import com.google.android.satellite.aidl.SatelliteDatagram;
 import com.google.android.satellite.aidl.SatelliteModemState;
 
-/**
- * {@hide}
- */
 oneway interface ISatelliteListener {
     /**
      * Indicates that the satellite provision state has changed.

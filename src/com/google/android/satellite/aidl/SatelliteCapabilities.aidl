@@ -19,9 +19,6 @@ package com.google.android.satellite.aidl;
 import com.google.android.satellite.aidl.NTRadioTechnology;
 import com.google.android.satellite.aidl.AntennaPosition;
 
-/**
- * {@hide}
- */
 parcelable SatelliteCapabilities {
     /**
      * List of technologies supported by the satellite modem.

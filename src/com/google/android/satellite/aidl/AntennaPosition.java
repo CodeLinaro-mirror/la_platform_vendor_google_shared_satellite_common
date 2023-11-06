@@ -17,7 +17,6 @@
 package com.google.android.satellite.aidl;
 
 import android.annotation.NonNull;
-import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -26,10 +25,7 @@ import java.util.Objects;
 /**
  * Antenna Position received from satellite modem which gives information about antenna direction to
  * be used with satellite communication and suggested device hold positions.
- *
- * @hide
  */
-@SystemApi
 public final class AntennaPosition implements Parcelable {
     /** Antenna direction used for satellite communication. */
     @NonNull AntennaDirection mAntennaDirection;
