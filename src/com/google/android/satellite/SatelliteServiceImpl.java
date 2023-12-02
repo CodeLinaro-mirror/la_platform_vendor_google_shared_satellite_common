@@ -36,6 +36,7 @@ import com.google.android.satellite.SatelliteUtils.SatelliteIntIntConsumer;
 import com.google.android.satellite.SatelliteUtils.SatelliteIsEnabledRequest;
 import com.google.android.satellite.SatelliteUtils.SatelliteProvision;
 import com.google.android.satellite.SatelliteUtils.SatelliteSendDatagram;
+import com.google.android.satellite.SatelliteUtils.SatelliteConfig;
 import com.google.android.satellite.aidl.IBooleanConsumer;
 import com.google.android.satellite.aidl.IIntegerConsumer;
 import com.google.android.satellite.aidl.ISatellite;
@@ -70,6 +71,7 @@ public abstract class SatelliteServiceImpl extends Service {
     private static final int SATELLITE_SERVICE_REQUEST_MODEM_STATE = 17;
     private static final int SATELLITE_SERVICE_COMMUNICATION_ALLOWED_FOR_CURRENT_LOCATION = 18;
     private static final int SATELLITE_SERVICE_TIME_FOR_NEXT_VISIBILITY = 19;
+    private static final int SATELLITE_SERVICE_UPDATE_SATELLITE_CONFIG = 20;
     public static final String SERVICE_INTERFACE =
             "com.google.android.satellite.SatelliteServiceImpl";
 
@@ -128,7 +130,7 @@ public abstract class SatelliteServiceImpl extends Service {
 
         public void requestTimeForNextSatelliteVisibility(
                 IIntegerConsumer errorCallback, IIntegerConsumer callback) {}
-
+        public void updateCurrentSatelliteConfig(int band, int[] earfcnList, int[] antennaList, String satelliteId, IBooleanConsumer callback) {}
         @Override
         public abstract void close();
     }
@@ -247,6 +249,12 @@ public abstract class SatelliteServiceImpl extends Service {
                     mSatelliteServiceProvider.sendSatelliteDatagram(
                             datagram.mDatagram, datagram.mIsEmergency, datagram.mErrorCallback);
                     break;
+                case SATELLITE_SERVICE_UPDATE_SATELLITE_CONFIG:
+                    if (mSatelliteServiceProvider == null) break;
+                    SatelliteConfig satelliteConfig = (SatelliteConfig) message.obj;
+                    mSatelliteServiceProvider.updateCurrentSatelliteConfig(satelliteConfig.mBand,
+                            satelliteConfig.mEarfcnList, satelliteConfig.mAntennaList,
+                            satelliteConfig.mSatelliteId, satelliteConfig.mCallback);
                 case SATELLITE_SERVICE_REQUEST_MODEM_STATE:
                     if (mSatelliteServiceProvider == null) break;
                     SatelliteIntIntConsumer modemState = (SatelliteIntIntConsumer) message.obj;
@@ -486,6 +494,13 @@ public abstract class SatelliteServiceImpl extends Service {
                             .sendToTarget();
                 }
 
+                @Override
+                public void updateCurrentSatelliteConfig(int band, int[] earfcnList, int[] antennaList,
+                        String satelliteId, IBooleanConsumer callback) throws RemoteException {
+                    Message.obtain(mHandler, SATELLITE_SERVICE_UPDATE_SATELLITE_CONFIG,
+                            new SatelliteConfig(band, earfcnList, antennaList, satelliteId,
+                                    callback)).sendToTarget();
+                }
                 @Override
                 public void requestSatelliteModemState(
                         IIntegerConsumer errorCallback, IIntegerConsumer callback)

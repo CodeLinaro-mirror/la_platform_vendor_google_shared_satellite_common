@@ -26,6 +26,10 @@ import com.google.android.satellite.aidl.SatelliteDatagram;
  */
 oneway interface ISatellite
 {
+    const int LOGICAL_ANTENNA_0 = 0;
+    const int LOGICAL_ANTENNA_1 = 1;
+    const int LOGICAL_ANTENNA_2 = 2;
+    const int LOGICAL_ANTENNA_3 = 3;
     void createSatelliteServiceProvider();
     void removeSatelliteServiceProvider();
     void setSatelliteListener(in ISatelliteListener listener);
@@ -57,4 +61,6 @@ oneway interface ISatellite
             in IIntegerConsumer resultCallback, in IBooleanConsumer callback);
     void requestTimeForNextSatelliteVisibility(in IIntegerConsumer resultCallback,
             in IIntegerConsumer callback);
+    void updateCurrentSatelliteConfig(in int band, in  int[] earfcnList, in int[] antennaList,
+            in String satelliteId, in IBooleanConsumer callback);
 }
