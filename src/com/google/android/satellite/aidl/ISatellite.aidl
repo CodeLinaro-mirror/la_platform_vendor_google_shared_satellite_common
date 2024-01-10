@@ -17,8 +17,10 @@ package com.google.android.satellite.aidl;
 
 import com.google.android.satellite.aidl.IBooleanConsumer;
 import com.google.android.satellite.aidl.IIntegerConsumer;
+import com.google.android.satellite.aidl.INtnSignalStrengthConsumer;
 import com.google.android.satellite.aidl.ISatelliteCapabilitiesConsumer;
 import com.google.android.satellite.aidl.ISatelliteListener;
+import com.google.android.satellite.aidl.NtnSignalStrength;
 import com.google.android.satellite.aidl.SatelliteDatagram;
 
 /**
@@ -63,4 +65,8 @@ oneway interface ISatellite
             in IIntegerConsumer callback);
     void updateCurrentSatelliteConfig(in int band, in  int[] earfcnList, in int[] antennaList,
             in String satelliteId, in IBooleanConsumer callback);
+    void requestSignalStrength(in IIntegerConsumer resultCallback,
+            in INtnSignalStrengthConsumer callback);
+    void startSendingNtnSignalStrength(in IIntegerConsumer resultCallback);
+    void stopSendingNtnSignalStrength(in IIntegerConsumer resultCallback);
 }
