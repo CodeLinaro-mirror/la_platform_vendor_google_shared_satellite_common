@@ -255,6 +255,7 @@ public abstract class SatelliteServiceImpl extends Service {
                     mSatelliteServiceProvider.updateCurrentSatelliteConfig(satelliteConfig.mBand,
                             satelliteConfig.mEarfcnList, satelliteConfig.mAntennaList,
                             satelliteConfig.mSatelliteId, satelliteConfig.mCallback);
+                    break;
                 case SATELLITE_SERVICE_REQUEST_MODEM_STATE:
                     if (mSatelliteServiceProvider == null) break;
                     SatelliteIntIntConsumer modemState = (SatelliteIntIntConsumer) message.obj;
