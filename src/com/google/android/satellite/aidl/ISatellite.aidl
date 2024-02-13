@@ -63,7 +63,8 @@ oneway interface ISatellite
             in IIntegerConsumer resultCallback, in IBooleanConsumer callback);
     void requestTimeForNextSatelliteVisibility(in IIntegerConsumer resultCallback,
             in IIntegerConsumer callback);
-    void updateCurrentSatelliteConfig(in int band, in  int[] earfcnList, in int[] antennaList,
+    void updateCurrentSatelliteConfig(in int band, in int earfcnScanTimerMillis,
+            in  int[] earfcnList, in int[] antennaList,
             in String satelliteId, in IBooleanConsumer callback);
     void requestSignalStrength(in IIntegerConsumer resultCallback,
             in INtnSignalStrengthConsumer callback);
