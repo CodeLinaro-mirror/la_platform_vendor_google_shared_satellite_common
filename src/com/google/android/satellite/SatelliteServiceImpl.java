@@ -136,8 +136,10 @@ public abstract class SatelliteServiceImpl extends Service {
         public void requestTimeForNextSatelliteVisibility(
                 IIntegerConsumer errorCallback, IIntegerConsumer callback) {}
 
-        public void updateCurrentSatelliteConfig(int band, int[] earfcnList, int[] antennaList,
-                String satelliteId, IBooleanConsumer callback) {}
+        public void updateCurrentSatelliteConfig(int band, int earfcnScanTimerMillis,
+                int[] earfcnList, int[] antennaList,
+                String satelliteId, IBooleanConsumer callback) {
+        }
 
         public void requestSignalStrength(IIntegerConsumer resultCallback,
                 INtnSignalStrengthConsumer callback) {}
@@ -268,7 +270,8 @@ public abstract class SatelliteServiceImpl extends Service {
                     if (mSatelliteServiceProvider == null) break;
                     SatelliteConfig satelliteConfig = (SatelliteConfig) message.obj;
                     mSatelliteServiceProvider.updateCurrentSatelliteConfig(satelliteConfig.mBand,
-                            satelliteConfig.mEarfcnList, satelliteConfig.mAntennaList,
+                            satelliteConfig.mEarfcnScanTimerMillis, satelliteConfig.mEarfcnList,
+                            satelliteConfig.mAntennaList,
                             satelliteConfig.mSatelliteId, satelliteConfig.mCallback);
                     break;
                 case SATELLITE_SERVICE_REQUEST_MODEM_STATE:
@@ -528,10 +531,12 @@ public abstract class SatelliteServiceImpl extends Service {
                 }
 
                 @Override
-                public void updateCurrentSatelliteConfig(int band, int[] earfcnList, int[] antennaList,
+                public void updateCurrentSatelliteConfig(int band, int earfcnScanTimerMillis,
+                        int[] earfcnList, int[] antennaList,
                         String satelliteId, IBooleanConsumer callback) throws RemoteException {
                     Message.obtain(mHandler, SATELLITE_SERVICE_UPDATE_SATELLITE_CONFIG,
-                            new SatelliteConfig(band, earfcnList, antennaList, satelliteId,
+                            new SatelliteConfig(band, earfcnScanTimerMillis, earfcnList,
+                                    antennaList, satelliteId,
                                     callback)).sendToTarget();
                 }
                 @Override

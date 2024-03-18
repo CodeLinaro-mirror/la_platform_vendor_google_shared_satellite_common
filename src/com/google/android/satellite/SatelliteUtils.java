@@ -143,14 +143,16 @@ public class SatelliteUtils {
 
     public static class SatelliteConfig {
         int mBand;
+        int mEarfcnScanTimerMillis;
         int[] mEarfcnList;
         int[] mAntennaList;
         String mSatelliteId;
         IBooleanConsumer mCallback;
 
-        SatelliteConfig(int band, int[] earfcnList, int[] antennaList, String satelliteId,
+        SatelliteConfig(int band, int earfcnScanTimerMillis, int[] earfcnList, int[] antennaList, String satelliteId,
                 IBooleanConsumer callback) {
             this.mBand = band;
+            this.mEarfcnScanTimerMillis = earfcnScanTimerMillis;
             this.mEarfcnList = earfcnList;
             this.mAntennaList = antennaList;
             this.mSatelliteId = satelliteId;
