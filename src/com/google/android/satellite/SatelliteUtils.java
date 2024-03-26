@@ -147,15 +147,20 @@ public class SatelliteUtils {
         int[] mEarfcnList;
         int[] mAntennaList;
         String mSatelliteId;
+        long mLatitude;
+        long mLongitude;
         IBooleanConsumer mCallback;
 
-        SatelliteConfig(int band, int earfcnScanTimerMillis, int[] earfcnList, int[] antennaList, String satelliteId,
+        SatelliteConfig(int band, int earfcnScanTimerMillis, int[] earfcnList, int[] antennaList,
+                String satelliteId, long latitude, long longitude,
                 IBooleanConsumer callback) {
             this.mBand = band;
             this.mEarfcnScanTimerMillis = earfcnScanTimerMillis;
             this.mEarfcnList = earfcnList;
             this.mAntennaList = antennaList;
             this.mSatelliteId = satelliteId;
+            this.mLatitude = latitude;
+            this.mLongitude = longitude;
             this.mCallback = callback;
         }
     }
