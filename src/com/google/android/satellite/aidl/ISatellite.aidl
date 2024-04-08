@@ -71,4 +71,5 @@ oneway interface ISatellite
             in INtnSignalStrengthConsumer callback);
     void startSendingNtnSignalStrength(in IIntegerConsumer resultCallback);
     void stopSendingNtnSignalStrength(in IIntegerConsumer resultCallback);
+    void requestEfsSync(in IBooleanConsumer resultCallback);
 }
