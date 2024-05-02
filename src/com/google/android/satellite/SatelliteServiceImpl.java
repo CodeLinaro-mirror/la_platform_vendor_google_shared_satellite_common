@@ -77,6 +77,7 @@ public abstract class SatelliteServiceImpl extends Service {
     private static final int SATELLITE_SERVICE_REQUEST_SIGNAL_STRENGTH = 21;
     private static final int SATELLITE_SERVICE_START_SENDING_NTN_SIGNAL_STRENGTH = 22;
     private static final int SATELLITE_SERVICE_STOP_SENDING_NTN_SIGNAL_STRENGTH = 23;
+    private static final int SATELLITE_SERVICE_REQUEST_EFS_SYNC = 24;
     public static final String SERVICE_INTERFACE =
             "com.google.android.satellite.SatelliteServiceImpl";
 
@@ -138,15 +139,18 @@ public abstract class SatelliteServiceImpl extends Service {
 
         public void updateCurrentSatelliteConfig(int band, int earfcnScanTimerMillis,
                 int[] earfcnList, int[] antennaList,
-                String satelliteId, IBooleanConsumer callback) {
+                String satelliteId, double latitude, double longitude, double altitude,
+                long locTimeMillis, IBooleanConsumer callback) {
         }
 
         public void requestSignalStrength(IIntegerConsumer resultCallback,
                 INtnSignalStrengthConsumer callback) {}
 
-        public  void startSendingNtnSignalStrength(IIntegerConsumer resultCallback) {}
+        public void startSendingNtnSignalStrength(IIntegerConsumer resultCallback) {}
 
-        public  void stopSendingNtnSignalStrength(IIntegerConsumer resultCallback) {}
+        public void stopSendingNtnSignalStrength(IIntegerConsumer resultCallback) {}
+
+        public void requestEfsSync(IBooleanConsumer resultCallback) {}
 
         @Override
         public abstract void close();
@@ -272,7 +276,9 @@ public abstract class SatelliteServiceImpl extends Service {
                     mSatelliteServiceProvider.updateCurrentSatelliteConfig(satelliteConfig.mBand,
                             satelliteConfig.mEarfcnScanTimerMillis, satelliteConfig.mEarfcnList,
                             satelliteConfig.mAntennaList,
-                            satelliteConfig.mSatelliteId, satelliteConfig.mCallback);
+                            satelliteConfig.mSatelliteId, satelliteConfig.mLatitude,
+                            satelliteConfig.mLongitude, satelliteConfig.mAltitude,
+                            satelliteConfig.mLocTimeMillis, satelliteConfig.mCallback);
                     break;
                 case SATELLITE_SERVICE_REQUEST_MODEM_STATE:
                     if (mSatelliteServiceProvider == null) break;
@@ -313,6 +319,10 @@ public abstract class SatelliteServiceImpl extends Service {
                     IIntegerConsumer stopResultCallback = (IIntegerConsumer) message.obj;
                     mSatelliteServiceProvider.stopSendingNtnSignalStrength(stopResultCallback);
                     break;
+                case  SATELLITE_SERVICE_REQUEST_EFS_SYNC:
+                    if (mSatelliteServiceProvider == null) break;
+                    IBooleanConsumer efsSyncCallback = (IBooleanConsumer) message.obj;
+                    mSatelliteServiceProvider.requestEfsSync(efsSyncCallback);
                 default:
                     break;
             }
@@ -533,10 +543,13 @@ public abstract class SatelliteServiceImpl extends Service {
                 @Override
                 public void updateCurrentSatelliteConfig(int band, int earfcnScanTimerMillis,
                         int[] earfcnList, int[] antennaList,
-                        String satelliteId, IBooleanConsumer callback) throws RemoteException {
+                        String satelliteId, double latitude, double longitude,
+                        double altitude, long locTimeMillis, IBooleanConsumer callback)
+                        throws RemoteException {
                     Message.obtain(mHandler, SATELLITE_SERVICE_UPDATE_SATELLITE_CONFIG,
                             new SatelliteConfig(band, earfcnScanTimerMillis, earfcnList,
-                                    antennaList, satelliteId,
+                                    antennaList, satelliteId, latitude, longitude, altitude,
+                                    locTimeMillis,
                                     callback)).sendToTarget();
                 }
                 @Override
@@ -598,6 +611,16 @@ public abstract class SatelliteServiceImpl extends Service {
                     Message.obtain(
                                     mHandler,
                                     SATELLITE_SERVICE_STOP_SENDING_NTN_SIGNAL_STRENGTH,
+                                    resultCallback)
+                            .sendToTarget();
+                }
+
+                @Override
+                public void requestEfsSync(IBooleanConsumer resultCallback)
+                         throws RemoteException {
+                    Message.obtain(
+                                    mHandler,
+                                    SATELLITE_SERVICE_REQUEST_EFS_SYNC,
                                     resultCallback)
                             .sendToTarget();
                 }
