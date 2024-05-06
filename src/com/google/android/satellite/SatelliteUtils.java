@@ -18,6 +18,7 @@ package com.google.android.satellite;
 
 import com.google.android.satellite.aidl.IBooleanConsumer;
 import com.google.android.satellite.aidl.IIntegerConsumer;
+import com.google.android.satellite.aidl.INtnSignalStrengthConsumer;
 import com.google.android.satellite.aidl.ISatelliteCapabilitiesConsumer;
 import com.google.android.satellite.aidl.SatelliteDatagram;
 
@@ -142,17 +143,30 @@ public class SatelliteUtils {
 
     public static class SatelliteConfig {
         int mBand;
+        int mEarfcnScanTimerMillis;
         int[] mEarfcnList;
         int[] mAntennaList;
         String mSatelliteId;
         IBooleanConsumer mCallback;
 
-        SatelliteConfig(int band, int[] earfcnList, int[] antennaList, String satelliteId,
+        SatelliteConfig(int band, int earfcnScanTimerMillis, int[] earfcnList, int[] antennaList, String satelliteId,
                 IBooleanConsumer callback) {
             this.mBand = band;
+            this.mEarfcnScanTimerMillis = earfcnScanTimerMillis;
             this.mEarfcnList = earfcnList;
             this.mAntennaList = antennaList;
             this.mSatelliteId = satelliteId;
+            this.mCallback = callback;
+        }
+    }
+
+    public static class SatelliteRequestSignalStrength {
+        public final IIntegerConsumer mResultCallback;
+        public final INtnSignalStrengthConsumer mCallback;
+
+        SatelliteRequestSignalStrength(IIntegerConsumer resultCallback,
+                INtnSignalStrengthConsumer callback) {
+            this.mResultCallback = resultCallback;
             this.mCallback = callback;
         }
     }

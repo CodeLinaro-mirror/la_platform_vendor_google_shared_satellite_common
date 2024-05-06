@@ -17,6 +17,7 @@
 package com.google.android.satellite.aidl;
 
 import com.google.android.satellite.aidl.NTRadioTechnology;
+import com.google.android.satellite.aidl.NtnSignalStrength;
 import com.google.android.satellite.aidl.PointingInfo;
 import com.google.android.satellite.aidl.SatelliteDatagram;
 import com.google.android.satellite.aidl.SatelliteModemState;
@@ -55,4 +56,11 @@ oneway interface ISatelliteListener {
      * @param state The current satellite modem state.
      */
     void onSatelliteModemStateChanged(in SatelliteModemState state);
+
+    /**
+     * Called when NTN signal strength changes.
+     *
+     * @param ntnSignalStrength The new NTN signal strength.
+     */
+    void onNtnSignalStrengthChanged(in NtnSignalStrength ntnSignalStrength);
 }
