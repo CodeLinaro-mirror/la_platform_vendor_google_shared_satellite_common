@@ -63,4 +63,11 @@ oneway interface ISatelliteListener {
      * @param ntnSignalStrength The new NTN signal strength.
      */
     void onNtnSignalStrengthChanged(in NtnSignalStrength ntnSignalStrength);
+
+    /**
+     * Called when when PSS requests a one shot metric and modem returns the result.
+     *
+     * @param jsonMetric The json string encapsulating modem metrics
+     */
+    void onModemMetricUpdate(in String jsonMetric);
 }
