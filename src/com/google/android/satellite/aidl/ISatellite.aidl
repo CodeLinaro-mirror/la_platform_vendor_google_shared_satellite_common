@@ -72,4 +72,5 @@ oneway interface ISatellite
     void startSendingNtnSignalStrength(in IIntegerConsumer resultCallback);
     void stopSendingNtnSignalStrength(in IIntegerConsumer resultCallback);
     void requestEfsSync(in IBooleanConsumer resultCallback);
+    void requestOneShotModemMetric(in boolean reset, in int transactionId);
 }
