@@ -172,6 +172,16 @@ public class SatelliteUtils {
         }
     }
 
+    public static class SatelliteRequestOneShotModemMetric {
+        public final boolean reset;
+        public final int transactionId;
+
+        SatelliteRequestOneShotModemMetric(boolean reset, int transactionId) {
+            this.reset = reset;
+            this.transactionId = transactionId;
+        }
+    }
+
     public static class SatelliteRequestSignalStrength {
         public final IIntegerConsumer mResultCallback;
         public final INtnSignalStrengthConsumer mCallback;
