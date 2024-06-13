@@ -27,6 +27,7 @@ import android.os.RemoteException;
 import android.util.Log;
 
 import com.google.android.satellite.SatelliteUtils.SatelliteCapabilities;
+import com.google.android.satellite.SatelliteUtils.SatelliteConfig;
 import com.google.android.satellite.SatelliteUtils.SatelliteDeProvision;
 import com.google.android.satellite.SatelliteUtils.SatelliteEnableCellularMode;
 import com.google.android.satellite.SatelliteUtils.SatelliteEnabledListening;
@@ -35,10 +36,11 @@ import com.google.android.satellite.SatelliteUtils.SatelliteIntBoolConsumer;
 import com.google.android.satellite.SatelliteUtils.SatelliteIntIntConsumer;
 import com.google.android.satellite.SatelliteUtils.SatelliteIsEnabledRequest;
 import com.google.android.satellite.SatelliteUtils.SatelliteProvision;
+import com.google.android.satellite.SatelliteUtils.SatelliteRequestSignalStrength;
 import com.google.android.satellite.SatelliteUtils.SatelliteSendDatagram;
-import com.google.android.satellite.SatelliteUtils.SatelliteConfig;
 import com.google.android.satellite.aidl.IBooleanConsumer;
 import com.google.android.satellite.aidl.IIntegerConsumer;
+import com.google.android.satellite.aidl.INtnSignalStrengthConsumer;
 import com.google.android.satellite.aidl.ISatellite;
 import com.google.android.satellite.aidl.ISatelliteCapabilitiesConsumer;
 import com.google.android.satellite.aidl.ISatelliteListener;
@@ -72,6 +74,9 @@ public abstract class SatelliteServiceImpl extends Service {
     private static final int SATELLITE_SERVICE_COMMUNICATION_ALLOWED_FOR_CURRENT_LOCATION = 18;
     private static final int SATELLITE_SERVICE_TIME_FOR_NEXT_VISIBILITY = 19;
     private static final int SATELLITE_SERVICE_UPDATE_SATELLITE_CONFIG = 20;
+    private static final int SATELLITE_SERVICE_REQUEST_SIGNAL_STRENGTH = 21;
+    private static final int SATELLITE_SERVICE_START_SENDING_NTN_SIGNAL_STRENGTH = 22;
+    private static final int SATELLITE_SERVICE_STOP_SENDING_NTN_SIGNAL_STRENGTH = 23;
     public static final String SERVICE_INTERFACE =
             "com.google.android.satellite.SatelliteServiceImpl";
 
@@ -130,7 +135,19 @@ public abstract class SatelliteServiceImpl extends Service {
 
         public void requestTimeForNextSatelliteVisibility(
                 IIntegerConsumer errorCallback, IIntegerConsumer callback) {}
-        public void updateCurrentSatelliteConfig(int band, int[] earfcnList, int[] antennaList, String satelliteId, IBooleanConsumer callback) {}
+
+        public void updateCurrentSatelliteConfig(int band, int earfcnScanTimerMillis,
+                int[] earfcnList, int[] antennaList,
+                String satelliteId, IBooleanConsumer callback) {
+        }
+
+        public void requestSignalStrength(IIntegerConsumer resultCallback,
+                INtnSignalStrengthConsumer callback) {}
+
+        public  void startSendingNtnSignalStrength(IIntegerConsumer resultCallback) {}
+
+        public  void stopSendingNtnSignalStrength(IIntegerConsumer resultCallback) {}
+
         @Override
         public abstract void close();
     }
@@ -253,8 +270,10 @@ public abstract class SatelliteServiceImpl extends Service {
                     if (mSatelliteServiceProvider == null) break;
                     SatelliteConfig satelliteConfig = (SatelliteConfig) message.obj;
                     mSatelliteServiceProvider.updateCurrentSatelliteConfig(satelliteConfig.mBand,
-                            satelliteConfig.mEarfcnList, satelliteConfig.mAntennaList,
+                            satelliteConfig.mEarfcnScanTimerMillis, satelliteConfig.mEarfcnList,
+                            satelliteConfig.mAntennaList,
                             satelliteConfig.mSatelliteId, satelliteConfig.mCallback);
+                    break;
                 case SATELLITE_SERVICE_REQUEST_MODEM_STATE:
                     if (mSatelliteServiceProvider == null) break;
                     SatelliteIntIntConsumer modemState = (SatelliteIntIntConsumer) message.obj;
@@ -276,6 +295,23 @@ public abstract class SatelliteServiceImpl extends Service {
                     SatelliteIntIntConsumer nextVisibility = (SatelliteIntIntConsumer) message.obj;
                     mSatelliteServiceProvider.requestTimeForNextSatelliteVisibility(
                             nextVisibility.mErrorCallback, nextVisibility.mCallback);
+                    break;
+                case SATELLITE_SERVICE_REQUEST_SIGNAL_STRENGTH:
+                    if (mSatelliteServiceProvider == null) break;
+                    SatelliteRequestSignalStrength requestSignalStrength =
+                            (SatelliteRequestSignalStrength) message.obj;
+                    mSatelliteServiceProvider.requestSignalStrength(
+                            requestSignalStrength.mResultCallback, requestSignalStrength.mCallback);
+                    break;
+                case SATELLITE_SERVICE_START_SENDING_NTN_SIGNAL_STRENGTH:
+                    if (mSatelliteServiceProvider == null) break;
+                    IIntegerConsumer startResultCallback = (IIntegerConsumer) message.obj;
+                    mSatelliteServiceProvider.startSendingNtnSignalStrength(startResultCallback);
+                    break;
+                case SATELLITE_SERVICE_STOP_SENDING_NTN_SIGNAL_STRENGTH:
+                    if (mSatelliteServiceProvider == null) break;
+                    IIntegerConsumer stopResultCallback = (IIntegerConsumer) message.obj;
+                    mSatelliteServiceProvider.stopSendingNtnSignalStrength(stopResultCallback);
                     break;
                 default:
                     break;
@@ -495,10 +531,12 @@ public abstract class SatelliteServiceImpl extends Service {
                 }
 
                 @Override
-                public void updateCurrentSatelliteConfig(int band, int[] earfcnList, int[] antennaList,
+                public void updateCurrentSatelliteConfig(int band, int earfcnScanTimerMillis,
+                        int[] earfcnList, int[] antennaList,
                         String satelliteId, IBooleanConsumer callback) throws RemoteException {
                     Message.obtain(mHandler, SATELLITE_SERVICE_UPDATE_SATELLITE_CONFIG,
-                            new SatelliteConfig(band, earfcnList, antennaList, satelliteId,
+                            new SatelliteConfig(band, earfcnScanTimerMillis, earfcnList,
+                                    antennaList, satelliteId,
                                     callback)).sendToTarget();
                 }
                 @Override
@@ -531,6 +569,36 @@ public abstract class SatelliteServiceImpl extends Service {
                                     mHandler,
                                     SATELLITE_SERVICE_TIME_FOR_NEXT_VISIBILITY,
                                     new SatelliteIntIntConsumer(errorCallback, callback))
+                            .sendToTarget();
+                }
+
+                @Override
+                public void requestSignalStrength(IIntegerConsumer resultCallback,
+                        INtnSignalStrengthConsumer callback) throws RemoteException {
+                    Message.obtain(
+                                    mHandler,
+                                    SATELLITE_SERVICE_REQUEST_SIGNAL_STRENGTH,
+                                    new SatelliteRequestSignalStrength(resultCallback, callback))
+                            .sendToTarget();
+                }
+
+                @Override
+                public void startSendingNtnSignalStrength(IIntegerConsumer resultCallback)
+                        throws RemoteException {
+                    Message.obtain(
+                                    mHandler,
+                                    SATELLITE_SERVICE_START_SENDING_NTN_SIGNAL_STRENGTH,
+                                    resultCallback)
+                            .sendToTarget();
+                }
+
+                @Override
+                public void stopSendingNtnSignalStrength(IIntegerConsumer resultCallback)
+                        throws RemoteException {
+                    Message.obtain(
+                                    mHandler,
+                                    SATELLITE_SERVICE_STOP_SENDING_NTN_SIGNAL_STRENGTH,
+                                    resultCallback)
                             .sendToTarget();
                 }
             };
