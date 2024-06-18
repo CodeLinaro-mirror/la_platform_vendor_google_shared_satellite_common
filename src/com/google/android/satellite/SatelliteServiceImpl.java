@@ -36,6 +36,7 @@ import com.google.android.satellite.SatelliteUtils.SatelliteIntBoolConsumer;
 import com.google.android.satellite.SatelliteUtils.SatelliteIntIntConsumer;
 import com.google.android.satellite.SatelliteUtils.SatelliteIsEnabledRequest;
 import com.google.android.satellite.SatelliteUtils.SatelliteProvision;
+import com.google.android.satellite.SatelliteUtils.SatelliteRequestOneShotModemMetric;
 import com.google.android.satellite.SatelliteUtils.SatelliteRequestSignalStrength;
 import com.google.android.satellite.SatelliteUtils.SatelliteSendDatagram;
 import com.google.android.satellite.aidl.IBooleanConsumer;
@@ -77,6 +78,8 @@ public abstract class SatelliteServiceImpl extends Service {
     private static final int SATELLITE_SERVICE_REQUEST_SIGNAL_STRENGTH = 21;
     private static final int SATELLITE_SERVICE_START_SENDING_NTN_SIGNAL_STRENGTH = 22;
     private static final int SATELLITE_SERVICE_STOP_SENDING_NTN_SIGNAL_STRENGTH = 23;
+    private static final int SATELLITE_SERVICE_REQUEST_EFS_SYNC = 24;
+    private static final int SATELLITE_SERVICE_REQUEST_ONE_SHOT_MODEM_METRIC = 25;
     public static final String SERVICE_INTERFACE =
             "com.google.android.satellite.SatelliteServiceImpl";
 
@@ -138,15 +141,20 @@ public abstract class SatelliteServiceImpl extends Service {
 
         public void updateCurrentSatelliteConfig(int band, int earfcnScanTimerMillis,
                 int[] earfcnList, int[] antennaList,
-                String satelliteId, IBooleanConsumer callback) {
+                String satelliteId, double latitude, double longitude, double altitude,
+                long locTimeMillis, IBooleanConsumer callback) {
         }
 
         public void requestSignalStrength(IIntegerConsumer resultCallback,
                 INtnSignalStrengthConsumer callback) {}
 
-        public  void startSendingNtnSignalStrength(IIntegerConsumer resultCallback) {}
+        public void startSendingNtnSignalStrength(IIntegerConsumer resultCallback) {}
 
-        public  void stopSendingNtnSignalStrength(IIntegerConsumer resultCallback) {}
+        public void stopSendingNtnSignalStrength(IIntegerConsumer resultCallback) {}
+
+        public void requestEfsSync(IBooleanConsumer resultCallback) {}
+
+        public void requestOneShotModemMetric(boolean reset, int transactionId) {}
 
         @Override
         public abstract void close();
@@ -272,7 +280,9 @@ public abstract class SatelliteServiceImpl extends Service {
                     mSatelliteServiceProvider.updateCurrentSatelliteConfig(satelliteConfig.mBand,
                             satelliteConfig.mEarfcnScanTimerMillis, satelliteConfig.mEarfcnList,
                             satelliteConfig.mAntennaList,
-                            satelliteConfig.mSatelliteId, satelliteConfig.mCallback);
+                            satelliteConfig.mSatelliteId, satelliteConfig.mLatitude,
+                            satelliteConfig.mLongitude, satelliteConfig.mAltitude,
+                            satelliteConfig.mLocTimeMillis, satelliteConfig.mCallback);
                     break;
                 case SATELLITE_SERVICE_REQUEST_MODEM_STATE:
                     if (mSatelliteServiceProvider == null) break;
@@ -312,6 +322,18 @@ public abstract class SatelliteServiceImpl extends Service {
                     if (mSatelliteServiceProvider == null) break;
                     IIntegerConsumer stopResultCallback = (IIntegerConsumer) message.obj;
                     mSatelliteServiceProvider.stopSendingNtnSignalStrength(stopResultCallback);
+                    break;
+                case  SATELLITE_SERVICE_REQUEST_EFS_SYNC:
+                    if (mSatelliteServiceProvider == null) break;
+                    IBooleanConsumer efsSyncCallback = (IBooleanConsumer) message.obj;
+                    mSatelliteServiceProvider.requestEfsSync(efsSyncCallback);
+                    break;
+                case SATELLITE_SERVICE_REQUEST_ONE_SHOT_MODEM_METRIC:
+                    if (mSatelliteServiceProvider == null) break;
+                    SatelliteRequestOneShotModemMetric requestModemMetric =
+                            (SatelliteRequestOneShotModemMetric) message.obj;
+                    mSatelliteServiceProvider.requestOneShotModemMetric(requestModemMetric.reset,
+                            requestModemMetric.transactionId);
                     break;
                 default:
                     break;
@@ -533,10 +555,13 @@ public abstract class SatelliteServiceImpl extends Service {
                 @Override
                 public void updateCurrentSatelliteConfig(int band, int earfcnScanTimerMillis,
                         int[] earfcnList, int[] antennaList,
-                        String satelliteId, IBooleanConsumer callback) throws RemoteException {
+                        String satelliteId, double latitude, double longitude,
+                        double altitude, long locTimeMillis, IBooleanConsumer callback)
+                        throws RemoteException {
                     Message.obtain(mHandler, SATELLITE_SERVICE_UPDATE_SATELLITE_CONFIG,
                             new SatelliteConfig(band, earfcnScanTimerMillis, earfcnList,
-                                    antennaList, satelliteId,
+                                    antennaList, satelliteId, latitude, longitude, altitude,
+                                    locTimeMillis,
                                     callback)).sendToTarget();
                 }
                 @Override
@@ -599,6 +624,26 @@ public abstract class SatelliteServiceImpl extends Service {
                                     mHandler,
                                     SATELLITE_SERVICE_STOP_SENDING_NTN_SIGNAL_STRENGTH,
                                     resultCallback)
+                            .sendToTarget();
+                }
+
+                @Override
+                public void requestEfsSync(IBooleanConsumer resultCallback)
+                         throws RemoteException {
+                    Message.obtain(
+                                    mHandler,
+                                    SATELLITE_SERVICE_REQUEST_EFS_SYNC,
+                                    resultCallback)
+                            .sendToTarget();
+                }
+
+                @Override
+                public void requestOneShotModemMetric(boolean reset, int transactionId)
+                    throws RemoteException {
+                    Message.obtain(
+                                    mHandler,
+                                    SATELLITE_SERVICE_REQUEST_ONE_SHOT_MODEM_METRIC,
+                                    new SatelliteRequestOneShotModemMetric(reset, transactionId))
                             .sendToTarget();
                 }
             };
