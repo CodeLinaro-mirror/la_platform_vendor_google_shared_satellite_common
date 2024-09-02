@@ -21,18 +21,17 @@ import com.google.android.satellite.aidl.IIntegerConsumer;
 import com.google.android.satellite.aidl.INtnSignalStrengthConsumer;
 import com.google.android.satellite.aidl.ISatelliteCapabilitiesConsumer;
 import com.google.android.satellite.aidl.SatelliteDatagram;
+import com.google.android.satellite.aidl.SatelliteModemEnableRequestAttributes;
 
 public class SatelliteUtils {
 
     public static final class SatelliteEnabledRequest {
         public final IIntegerConsumer mErrorCallback;
-        public final boolean mEnableSatellite;
-        public final boolean mEnableDemoMode;
+        public final SatelliteModemEnableRequestAttributes mRequestAttributes;
 
-        SatelliteEnabledRequest(
-                boolean enableSatellite, boolean enableDemoMode, IIntegerConsumer errorCallback) {
-            this.mEnableSatellite = enableSatellite;
-            this.mEnableDemoMode = enableDemoMode;
+        SatelliteEnabledRequest(SatelliteModemEnableRequestAttributes requestAttributes,
+                IIntegerConsumer errorCallback) {
+            this.mRequestAttributes = requestAttributes;
             this.mErrorCallback = errorCallback;
         }
     }
@@ -167,6 +166,42 @@ public class SatelliteUtils {
                 INtnSignalStrengthConsumer callback) {
             this.mResultCallback = resultCallback;
             this.mCallback = callback;
+        }
+    }
+
+    public static class SatelliteSetSatelliteEnabledForCarrier {
+        public final int mSimSlot;
+        public final boolean mSatelliteEnabled;
+        public final IIntegerConsumer mCallback;
+
+        SatelliteSetSatelliteEnabledForCarrier(int simSlot, boolean satelliteEnabled,
+                IIntegerConsumer callback) {
+            this.mSimSlot = simSlot;
+            this.mSatelliteEnabled = satelliteEnabled;
+            this.mCallback = callback;
+        }
+    }
+
+    public static class SatelliteIsSatelliteEnabledForCarrier {
+        public final int mSimSlot;
+        public final IIntegerConsumer mResultCallback;
+        public final IBooleanConsumer mCallback;
+
+        SatelliteIsSatelliteEnabledForCarrier(int simSlot, IIntegerConsumer resultCallback,
+                IBooleanConsumer callback) {
+            this.mSimSlot = simSlot;
+            this.mResultCallback = resultCallback;
+            this.mCallback = callback;
+        }
+    }
+
+    public static class SatelliteUpdateSatelliteSubscription {
+        public final String mIccId;
+        public final IIntegerConsumer mResultCallback;
+
+        SatelliteUpdateSatelliteSubscription(String iccId, IIntegerConsumer resultCallback) {
+            this.mIccId = iccId;
+            this.mResultCallback = resultCallback;
         }
     }
 }
