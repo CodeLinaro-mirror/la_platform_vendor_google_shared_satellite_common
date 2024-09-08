@@ -81,29 +81,6 @@ public class SatelliteUtils {
         }
     }
 
-    public static final class SatelliteProvision {
-        public final String mToken;
-        public final byte[] mProvisionData;
-        public final IIntegerConsumer mErrorCallback;
-
-        SatelliteProvision(String token, byte[] provisionData,
-                           IIntegerConsumer errorCallback) {
-            this.mToken = token;
-            this.mProvisionData = provisionData;
-            this.mErrorCallback = errorCallback;
-        }
-    }
-
-    public static final class SatelliteDeProvision {
-        public final String mToken;
-        public final IIntegerConsumer mErrorCallback;
-
-        SatelliteDeProvision(String token, IIntegerConsumer errorCallback) {
-            this.mToken = token;
-            this.mErrorCallback = errorCallback;
-        }
-    }
-
     public static class SatelliteEnabledListening {
         public final boolean mEnable;
         public final int mTimeout;
