@@ -39,7 +39,11 @@ import com.google.android.satellite.SatelliteUtils.SatelliteRequestOneShotModemM
 import com.google.android.satellite.SatelliteUtils.SatelliteRequestSignalStrength;
 import com.google.android.satellite.SatelliteUtils.SatelliteSendDatagram;
 import com.google.android.satellite.SatelliteUtils.SatelliteSetSatelliteEnabledForCarrier;
+import com.google.android.satellite.SatelliteUtils.SatelliteSetSatellitePlmn;
+import com.google.android.satellite.SatelliteUtils.SatelliteUpdateSatelliteNiddApn;
+import com.google.android.satellite.SatelliteUtils.SatelliteUpdateSatellitePhoneId;
 import com.google.android.satellite.SatelliteUtils.SatelliteUpdateSatelliteSubscription;
+import com.google.android.satellite.SatelliteUtils.SatelliteUpdateSystemSelectionChannels;
 import com.google.android.satellite.aidl.IBooleanConsumer;
 import com.google.android.satellite.aidl.IIntegerConsumer;
 import com.google.android.satellite.aidl.INtnSignalStrengthConsumer;
@@ -48,6 +52,9 @@ import com.google.android.satellite.aidl.ISatelliteCapabilitiesConsumer;
 import com.google.android.satellite.aidl.ISatelliteListener;
 import com.google.android.satellite.aidl.SatelliteDatagram;
 import com.google.android.satellite.aidl.SatelliteModemEnableRequestAttributes;
+import com.google.android.satellite.aidl.SystemSelectionSpecifier;
+
+import java.util.List;
 
 /**
  * Base implementation of vendor satellite service. Any vendor service wishing to provide satellite
@@ -68,21 +75,25 @@ public abstract class SatelliteServiceImpl extends Service {
     private static final int SATELLITE_SERVICE_REQUEST_SATELLITE_CAPABILITIES = 9;
     private static final int SATELLITE_SERVICE_START_SENDING_POINTING_INFO = 10;
     private static final int SATELLITE_SERVICE_STOP_SENDING_POINTING_INFO = 11;
-    private static final int SATELLITE_SERVICE_POLL_PENDING_DATAGRAM = 15;
-    private static final int SATELLITE_SERVICE_SEND_DATAGRAM = 16;
-    private static final int SATELLITE_SERVICE_REQUEST_MODEM_STATE = 17;
-    private static final int SATELLITE_SERVICE_COMMUNICATION_ALLOWED_FOR_CURRENT_LOCATION = 18;
-    private static final int SATELLITE_SERVICE_TIME_FOR_NEXT_VISIBILITY = 19;
-    private static final int SATELLITE_SERVICE_UPDATE_SATELLITE_CONFIG = 20;
-    private static final int SATELLITE_SERVICE_REQUEST_SIGNAL_STRENGTH = 21;
-    private static final int SATELLITE_SERVICE_START_SENDING_NTN_SIGNAL_STRENGTH = 22;
-    private static final int SATELLITE_SERVICE_STOP_SENDING_NTN_SIGNAL_STRENGTH = 23;
-    private static final int SATELLITE_SERVICE_REQUEST_EFS_SYNC = 24;
-    private static final int SATELLITE_SERVICE_REQUEST_ONE_SHOT_MODEM_METRIC = 25;
-    private static final int SATELLITE_SERVICE_SET_ENABLED_FOR_CARRIER = 26;
-    private static final int SATELLITE_SERVICE_IS_ENABLED_FOR_CARRIER = 27;
-    private static final int SATELLITE_SERVICE_ABORT_SENDING_DATAGRAM = 28;
-    private static final int SATELLITE_SERVICE_REQUEST_UPDATE_SUBSCRIPTION = 29;
+    private static final int SATELLITE_SERVICE_POLL_PENDING_DATAGRAM = 12;
+    private static final int SATELLITE_SERVICE_SEND_DATAGRAM = 13;
+    private static final int SATELLITE_SERVICE_REQUEST_MODEM_STATE = 14;
+    private static final int SATELLITE_SERVICE_COMMUNICATION_ALLOWED_FOR_CURRENT_LOCATION = 15;
+    private static final int SATELLITE_SERVICE_TIME_FOR_NEXT_VISIBILITY = 16;
+    private static final int SATELLITE_SERVICE_UPDATE_SATELLITE_CONFIG = 17;
+    private static final int SATELLITE_SERVICE_REQUEST_SIGNAL_STRENGTH = 18;
+    private static final int SATELLITE_SERVICE_START_SENDING_NTN_SIGNAL_STRENGTH = 19;
+    private static final int SATELLITE_SERVICE_STOP_SENDING_NTN_SIGNAL_STRENGTH = 20;
+    private static final int SATELLITE_SERVICE_REQUEST_EFS_SYNC = 21;
+    private static final int SATELLITE_SERVICE_REQUEST_ONE_SHOT_MODEM_METRIC = 22;
+    private static final int SATELLITE_SERVICE_REQUEST_SET_SATELLITE_PLMN = 23;
+    private static final int SATELLITE_SERVICE_SET_ENABLED_FOR_CARRIER = 24;
+    private static final int SATELLITE_SERVICE_IS_ENABLED_FOR_CARRIER = 25;
+    private static final int SATELLITE_SERVICE_ABORT_SENDING_DATAGRAM = 26;
+    private static final int SATELLITE_SERVICE_REQUEST_UPDATE_SUBSCRIPTION = 27;
+    private static final int SATELLITE_SERVICE_REQUEST_UPDATE_PHONE_ID = 28;
+    private static final int SATELLITE_SERVICE_REQUEST_UPDATE_NIDD_APN = 29;
+    private static final int SATELLITE_SERVICE_REQUEST_UPDATE_SYSTEM_SELECTION_CHANNELS = 30;
     public static final String SERVICE_INTERFACE =
             "com.google.android.satellite.SatelliteServiceImpl";
 
@@ -157,6 +168,9 @@ public abstract class SatelliteServiceImpl extends Service {
 
         public void requestOneShotModemMetric(boolean reset, int transactionId) {}
 
+        public void setSatellitePlmn(int simSlot, List<String> carrierPlmnList,
+                    List<String> allSatellitePlmnList, IIntegerConsumer resultCallback) {}
+
         public void setSatelliteEnabledForCarrier(int simSlot, boolean satelliteEnabled,
                 IIntegerConsumer callback) {}
 
@@ -166,6 +180,14 @@ public abstract class SatelliteServiceImpl extends Service {
         public void abortSendingSatelliteDatagrams(IIntegerConsumer resultCallback) {}
 
         public void updateSatelliteSubscription(String iccId, IIntegerConsumer resultCallback) {}
+
+        public void updateSystemSelectionChannels(
+                List<SystemSelectionSpecifier> systemSelectionSpecifiers,
+                IIntegerConsumer resultCallback) {}
+
+        public void updateSatellitePhoneId(String iccId, int phoneId, IBooleanConsumer callback) {}
+
+        public void updateSatelliteNiddApn(String niddApn, IBooleanConsumer callback) {}
 
         @Override
         public abstract void close();
@@ -332,6 +354,15 @@ public abstract class SatelliteServiceImpl extends Service {
                             setEnabledForCarrier.mSimSlot, setEnabledForCarrier.mSatelliteEnabled,
                             setEnabledForCarrier.mCallback);
                     break;
+                case SATELLITE_SERVICE_REQUEST_SET_SATELLITE_PLMN:
+                    if (mSatelliteServiceProvider == null) break;
+                        SatelliteSetSatellitePlmn setSatellitePlmn =
+                                (SatelliteSetSatellitePlmn) message.obj;
+                        mSatelliteServiceProvider.setSatellitePlmn(setSatellitePlmn.mSlotId,
+                                setSatellitePlmn.mCarrierPlmnList,
+                                setSatellitePlmn.mAllSatellitePlmnList,
+                                setSatellitePlmn.mResultCallback);
+                    break;
                 case SATELLITE_SERVICE_IS_ENABLED_FOR_CARRIER:
                     if (mSatelliteServiceProvider == null) break;
                     SatelliteIsSatelliteEnabledForCarrier isEnabledForCarrier =
@@ -351,6 +382,27 @@ public abstract class SatelliteServiceImpl extends Service {
                             (SatelliteUpdateSatelliteSubscription) message.obj;
                     mSatelliteServiceProvider.updateSatelliteSubscription(updateSubInfo.mIccId,
                             updateSubInfo.mResultCallback);
+                    break;
+                case SATELLITE_SERVICE_REQUEST_UPDATE_SYSTEM_SELECTION_CHANNELS:
+                    if (mSatelliteServiceProvider == null) break;
+                    SatelliteUpdateSystemSelectionChannels channels =
+                            (SatelliteUpdateSystemSelectionChannels) message.obj;
+                    mSatelliteServiceProvider.updateSystemSelectionChannels(
+                            channels.mSystemSelectionSpecifiers, channels.mResultCallback);
+                    break;
+                case SATELLITE_SERVICE_REQUEST_UPDATE_PHONE_ID:
+                    if (mSatelliteServiceProvider == null) break;
+                    SatelliteUpdateSatellitePhoneId updatePhoneId =
+                            (SatelliteUpdateSatellitePhoneId) message.obj;
+                    mSatelliteServiceProvider.updateSatellitePhoneId(updatePhoneId.mIccId,
+                            updatePhoneId.mPhoneId, updatePhoneId.mCallback);
+                    break;
+                case SATELLITE_SERVICE_REQUEST_UPDATE_NIDD_APN:
+                    if (mSatelliteServiceProvider == null) break;
+                    SatelliteUpdateSatelliteNiddApn updateNiddApn =
+                            (SatelliteUpdateSatelliteNiddApn) message.obj;
+                    mSatelliteServiceProvider.updateSatelliteNiddApn(updateNiddApn.mNiddApn,
+                            updateNiddApn.mCallback);
                     break;
                 default:
                     break;
@@ -631,6 +683,18 @@ public abstract class SatelliteServiceImpl extends Service {
                 }
 
                 @Override
+                public void setSatellitePlmn(int simSlot, List<String> carrierPlmnList,
+                        List<String> allSatellitePlmnList, IIntegerConsumer resultCallback)
+                        throws RemoteException {
+                     Message.obtain(
+                                    mHandler,
+                                    SATELLITE_SERVICE_REQUEST_SET_SATELLITE_PLMN,
+                                    new SatelliteSetSatellitePlmn(simSlot, carrierPlmnList,
+                                            allSatellitePlmnList, resultCallback))
+                            .sendToTarget();
+                }
+
+                @Override
                 public void setSatelliteEnabledForCarrier(int simSlot, boolean satelliteEnabled,
                         IIntegerConsumer callback) throws RemoteException {
                     Message.obtain(
@@ -671,6 +735,38 @@ public abstract class SatelliteServiceImpl extends Service {
                                     SATELLITE_SERVICE_REQUEST_UPDATE_SUBSCRIPTION,
                                     new SatelliteUpdateSatelliteSubscription(iccId,
                                     resultCallback))
+                            .sendToTarget();
+                }
+
+                @Override
+                public void updateSystemSelectionChannels(
+                        List<SystemSelectionSpecifier> systemSelectionSpecifiers,
+                        IIntegerConsumer resultCallback) throws RemoteException {
+                     Message.obtain(
+                                    mHandler,
+                                    SATELLITE_SERVICE_REQUEST_UPDATE_SYSTEM_SELECTION_CHANNELS,
+                                    new SatelliteUpdateSystemSelectionChannels(
+                                            systemSelectionSpecifiers, resultCallback))
+                            .sendToTarget();
+                }
+
+                @Override
+                public void updateSatellitePhoneId(String iccId, int phoneId,
+                        IBooleanConsumer callback) throws RemoteException {
+                    Message.obtain(
+                                    mHandler,
+                                    SATELLITE_SERVICE_REQUEST_UPDATE_PHONE_ID,
+                                    new SatelliteUpdateSatellitePhoneId(iccId, phoneId, callback))
+                            .sendToTarget();
+                }
+
+                @Override
+                public void updateSatelliteNiddApn(String niddApn,
+                        IBooleanConsumer callback) throws RemoteException {
+                    Message.obtain(
+                                    mHandler,
+                                    SATELLITE_SERVICE_REQUEST_UPDATE_NIDD_APN,
+                                    new SatelliteUpdateSatelliteNiddApn(niddApn, callback))
                             .sendToTarget();
                 }
             };

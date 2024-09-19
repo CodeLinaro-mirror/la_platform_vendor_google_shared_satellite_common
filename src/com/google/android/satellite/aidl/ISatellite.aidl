@@ -23,6 +23,7 @@ import com.google.android.satellite.aidl.ISatelliteListener;
 import com.google.android.satellite.aidl.NtnSignalStrength;
 import com.google.android.satellite.aidl.SatelliteDatagram;
 import com.google.android.satellite.aidl.SatelliteModemEnableRequestAttributes;
+import com.google.android.satellite.aidl.SystemSelectionSpecifier;
 
 /**
  * Interface for vendor satellite service.
@@ -69,10 +70,16 @@ oneway interface ISatellite
     void stopSendingNtnSignalStrength(in IIntegerConsumer resultCallback);
     void requestEfsSync(in IBooleanConsumer resultCallback);
     void requestOneShotModemMetric(in boolean reset, in int transactionId);
+    void setSatellitePlmn(int simSlot, in List<String> carrierPlmnList,
+            in List<String> allSatellitePlmnList, in IIntegerConsumer resultCallback);
     void setSatelliteEnabledForCarrier(int simSlot, boolean satelliteEnabled,
             in IIntegerConsumer callback);
     void requestIsSatelliteEnabledForCarrier(int simSlot, in IIntegerConsumer resultCallback,
             in IBooleanConsumer callback);
     void abortSendingSatelliteDatagrams(in IIntegerConsumer resultCallback);
     void updateSatelliteSubscription(in String iccId, in IIntegerConsumer resultCallback);
+    void updateSystemSelectionChannels(in List<SystemSelectionSpecifier> systemSelectionSpecifiers,
+            in IIntegerConsumer resultCallback);
+    void updateSatellitePhoneId(in String iccId, in int phoneId, IBooleanConsumer callback);
+    void updateSatelliteNiddApn(in String niddApn, IBooleanConsumer callback);
 }
