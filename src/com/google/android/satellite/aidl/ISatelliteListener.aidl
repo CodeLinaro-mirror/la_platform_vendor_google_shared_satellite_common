@@ -63,4 +63,13 @@ oneway interface ISatelliteListener {
      * @param jsonMetric The json string encapsulating modem metrics
      */
     void onModemMetricUpdate(in String jsonMetric);
+
+    /**
+     * Called when CP report certain predefined modem events and
+     * pass these events to PSS for modem metric pulling.
+     *
+     * @param eventId The event that CP need to report to PSS
+     * @param eventData The data associated with the event
+     */
+    void onModemMetricEvent(in int eventId, in int eventData);
 }
