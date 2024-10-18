@@ -115,7 +115,7 @@ public abstract class SatelliteServiceImpl extends Service {
         public void requestSatelliteEnabled(
                 boolean enableSatellite, boolean enableDemoMode, IIntegerConsumer errorCallback) {}
 
-        public void enableCellularModemWhileSatelliteModeIsOn(
+        public void enableTerrestrialNetworkScanWhileSatelliteModeIsOn(
                 boolean enable, IIntegerConsumer errorCallback) {}
 
         public void requestSatelliteEnabled(SatelliteModemEnableRequestAttributes requestAttributes,
@@ -234,7 +234,7 @@ public abstract class SatelliteServiceImpl extends Service {
                     if (mSatelliteServiceProvider == null) break;
                     SatelliteEnableCellularMode satelliteEnabledCellularMode =
                             (SatelliteEnableCellularMode) message.obj;
-                    mSatelliteServiceProvider.enableCellularModemWhileSatelliteModeIsOn(
+                    mSatelliteServiceProvider.enableTerrestrialNetworkScanWhileSatelliteModeIsOn(
                             satelliteEnabledCellularMode.mEnable,
                             satelliteEnabledCellularMode.mErrorCallback);
                     break;
@@ -493,7 +493,7 @@ public abstract class SatelliteServiceImpl extends Service {
                 }
 
                 @Override
-                public void enableCellularModemWhileSatelliteModeIsOn(
+                public void enableTerrestrialNetworkScanWhileSatelliteModeIsOn(
                         boolean enable, IIntegerConsumer errorCallback) throws RemoteException {
                     Message.obtain(
                                     mHandler,
