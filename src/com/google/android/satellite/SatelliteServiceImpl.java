@@ -154,7 +154,7 @@ public abstract class SatelliteServiceImpl extends Service {
         public void updateCurrentSatelliteConfig(int band, int earfcnScanTimerMillis,
                 int[] earfcnList, int[] antennaList,
                 String satelliteId, double latitude, double longitude, double altitude,
-                long locTimeMillis, IBooleanConsumer callback) {
+                long locTimeMillis, int sarRule, IBooleanConsumer callback) {
         }
 
         public void requestSignalStrength(IIntegerConsumer resultCallback,
@@ -293,7 +293,8 @@ public abstract class SatelliteServiceImpl extends Service {
                             satelliteConfig.mAntennaList,
                             satelliteConfig.mSatelliteId, satelliteConfig.mLatitude,
                             satelliteConfig.mLongitude, satelliteConfig.mAltitude,
-                            satelliteConfig.mLocTimeMillis, satelliteConfig.mCallback);
+                            satelliteConfig.mLocTimeMillis, satelliteConfig.mSarRule,
+                            satelliteConfig.mCallback);
                     break;
                 case SATELLITE_SERVICE_REQUEST_MODEM_STATE:
                     if (mSatelliteServiceProvider == null) break;
@@ -591,12 +592,12 @@ public abstract class SatelliteServiceImpl extends Service {
                 public void updateCurrentSatelliteConfig(int band, int earfcnScanTimerMillis,
                         int[] earfcnList, int[] antennaList,
                         String satelliteId, double latitude, double longitude,
-                        double altitude, long locTimeMillis, IBooleanConsumer callback)
+                        double altitude, long locTimeMillis, int sarRule, IBooleanConsumer callback)
                         throws RemoteException {
                     Message.obtain(mHandler, SATELLITE_SERVICE_UPDATE_SATELLITE_CONFIG,
                             new SatelliteConfig(band, earfcnScanTimerMillis, earfcnList,
                                     antennaList, satelliteId, latitude, longitude, altitude,
-                                    locTimeMillis,
+                                    locTimeMillis, sarRule,
                                     callback)).sendToTarget();
                 }
                 @Override
