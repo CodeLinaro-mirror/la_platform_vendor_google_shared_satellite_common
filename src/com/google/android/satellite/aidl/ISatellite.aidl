@@ -39,7 +39,7 @@ oneway interface ISatellite
     void setSatelliteListener(in ISatelliteListener listener);
     void requestSatelliteListeningEnabled(in boolean enable, in int timeout,
             in IIntegerConsumer resultCallback);
-    void enableCellularModemWhileSatelliteModeIsOn(in boolean enabled,
+    void enableTerrestrialNetworkScanWhileSatelliteModeIsOn(in boolean enabled,
         in IIntegerConsumer errorCallback);
     void requestSatelliteEnabled(in SatelliteModemEnableRequestAttributes requestAttributes,
             in IIntegerConsumer resultCallback);
