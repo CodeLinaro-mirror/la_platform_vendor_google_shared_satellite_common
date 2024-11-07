@@ -21,6 +21,7 @@ import com.google.android.satellite.aidl.NtnSignalStrength;
 import com.google.android.satellite.aidl.PointingInfo;
 import com.google.android.satellite.aidl.SatelliteDatagram;
 import com.google.android.satellite.aidl.SatelliteModemState;
+import com.google.android.satellite.aidl.SatelliteCapabilities;
 
 oneway interface ISatelliteListener {
     /**
@@ -56,6 +57,35 @@ oneway interface ISatelliteListener {
      * @param ntnSignalStrength The new NTN signal strength.
      */
     void onNtnSignalStrengthChanged(in NtnSignalStrength ntnSignalStrength);
+
+    /**
+     * Called when satellite capabilities of the satellite service have changed.
+     *
+     * @param SatelliteCapabilities The current satellite capabilities.
+     */
+    void onSatelliteCapabilitiesChanged(in SatelliteCapabilities capabilities);
+
+    /**
+     * Called when supported state of satellite has changed
+     *
+     * @param supported True means satellite service is supported and false means it is not.
+     */
+    void onSatelliteSupportedStateChanged(in boolean supported);
+
+    /**
+     * Indicates that the satellite registration failed with following failure code
+     *
+     * @param causeCode the primary failure cause code of the procedure.
+     *        For LTE (EMM), cause codes are TS 24.301 Sec 9.9.3.9
+     */
+    void onRegistrationFailure(in int causeCode);
+
+    /**
+     * Modem can send the callback with available for either in service or limited service.
+     *
+     * @param isAvailable True means there's terrestrial network and false means there's not.
+     */
+    void onTerrestrialNetworkAvailableChanged(in boolean isAvailable);
 
     /**
      * Called when when PSS requests a one shot metric and modem returns the result.
