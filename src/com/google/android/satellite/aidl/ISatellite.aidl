@@ -63,7 +63,7 @@ oneway interface ISatellite
     void updateCurrentSatelliteConfig(in int band, in int earfcnScanTimerMillis,
             in  int[] earfcnList, in int[] antennaList,
             in String satelliteId, in double latitude, in double longitude,
-	    double altitude, long locTimeMillis, in IBooleanConsumer callback);
+	    double altitude, long locTimeMillis, in int sarRule, in IBooleanConsumer callback);
     void requestSignalStrength(in IIntegerConsumer resultCallback,
             in INtnSignalStrengthConsumer callback);
     void startSendingNtnSignalStrength(in IIntegerConsumer resultCallback);
