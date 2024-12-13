@@ -28,14 +28,12 @@ import android.util.Log;
 
 import com.google.android.satellite.SatelliteUtils.SatelliteCapabilities;
 import com.google.android.satellite.SatelliteUtils.SatelliteConfig;
-import com.google.android.satellite.SatelliteUtils.SatelliteDeProvision;
 import com.google.android.satellite.SatelliteUtils.SatelliteEnableCellularMode;
 import com.google.android.satellite.SatelliteUtils.SatelliteEnabledListening;
 import com.google.android.satellite.SatelliteUtils.SatelliteEnabledRequest;
 import com.google.android.satellite.SatelliteUtils.SatelliteIntBoolConsumer;
 import com.google.android.satellite.SatelliteUtils.SatelliteIntIntConsumer;
 import com.google.android.satellite.SatelliteUtils.SatelliteIsEnabledRequest;
-import com.google.android.satellite.SatelliteUtils.SatelliteProvision;
 import com.google.android.satellite.SatelliteUtils.SatelliteRequestOneShotModemMetric;
 import com.google.android.satellite.SatelliteUtils.SatelliteRequestSignalStrength;
 import com.google.android.satellite.SatelliteUtils.SatelliteSendDatagram;
@@ -66,9 +64,6 @@ public abstract class SatelliteServiceImpl extends Service {
     private static final int SATELLITE_SERVICE_REQUEST_SATELLITE_CAPABILITIES = 9;
     private static final int SATELLITE_SERVICE_START_SENDING_POINTING_INFO = 10;
     private static final int SATELLITE_SERVICE_STOP_SENDING_POINTING_INFO = 11;
-    private static final int SATELLITE_SERVICE_PROVISION_SATELLITE = 12;
-    private static final int SATELLITE_SERVICE_DEPROVISION_SATELLITE = 13;
-    private static final int SATELLITE_SERVICE_REQUEST_IS_PROVISIONED = 14;
     private static final int SATELLITE_SERVICE_POLL_PENDING_DATAGRAM = 15;
     private static final int SATELLITE_SERVICE_SEND_DATAGRAM = 16;
     private static final int SATELLITE_SERVICE_REQUEST_MODEM_STATE = 17;
@@ -116,14 +111,6 @@ public abstract class SatelliteServiceImpl extends Service {
         public void startSendingSatellitePointingInfo(IIntegerConsumer errorCallback) {}
 
         public void stopSendingSatellitePointingInfo(IIntegerConsumer errorCallback) {}
-
-        public void provisionSatelliteService(
-                String token, byte[] provisionData, IIntegerConsumer errorCallback) {}
-
-        public void deprovisionSatelliteService(String token, IIntegerConsumer errorCallback) {}
-
-        public void requestIsSatelliteProvisioned(
-                IIntegerConsumer errorCallback, IBooleanConsumer callback) {}
 
         public void pollPendingSatelliteDatagrams(IIntegerConsumer errorCallback) {}
 
@@ -242,26 +229,6 @@ public abstract class SatelliteServiceImpl extends Service {
                     if (mSatelliteServiceProvider == null) break;
                     IIntegerConsumer callback = (IIntegerConsumer) message.obj;
                     mSatelliteServiceProvider.stopSendingSatellitePointingInfo(callback);
-                    break;
-                case SATELLITE_SERVICE_PROVISION_SATELLITE:
-                    if (mSatelliteServiceProvider == null) break;
-                    SatelliteProvision satelliteProvision = (SatelliteProvision) message.obj;
-                    mSatelliteServiceProvider.provisionSatelliteService(
-                            satelliteProvision.mToken,
-                            satelliteProvision.mProvisionData,
-                            satelliteProvision.mErrorCallback);
-                    break;
-                case SATELLITE_SERVICE_DEPROVISION_SATELLITE:
-                    if (mSatelliteServiceProvider == null) break;
-                    SatelliteDeProvision satelliteDeProvision = (SatelliteDeProvision) message.obj;
-                    mSatelliteServiceProvider.deprovisionSatelliteService(
-                            satelliteDeProvision.mToken, satelliteDeProvision.mErrorCallback);
-                    break;
-                case SATELLITE_SERVICE_REQUEST_IS_PROVISIONED:
-                    if (mSatelliteServiceProvider == null) break;
-                    SatelliteIntBoolConsumer isProvisioned = (SatelliteIntBoolConsumer) message.obj;
-                    mSatelliteServiceProvider.requestIsSatelliteProvisioned(
-                            isProvisioned.mErrorCallback, isProvisioned.mCallback);
                     break;
                 case SATELLITE_SERVICE_POLL_PENDING_DATAGRAM:
                     if (mSatelliteServiceProvider == null) break;
@@ -497,38 +464,6 @@ public abstract class SatelliteServiceImpl extends Service {
                                     mHandler,
                                     SATELLITE_SERVICE_STOP_SENDING_POINTING_INFO,
                                     errorCallback)
-                            .sendToTarget();
-                }
-
-                @Override
-                public void provisionSatelliteService(
-                        String token, byte[] provisionData, IIntegerConsumer errorCallback)
-                        throws RemoteException {
-                    Message.obtain(
-                                    mHandler,
-                                    SATELLITE_SERVICE_PROVISION_SATELLITE,
-                                    new SatelliteProvision(token, provisionData, errorCallback))
-                            .sendToTarget();
-                }
-
-                @Override
-                public void deprovisionSatelliteService(
-                        String token, IIntegerConsumer errorCallback) throws RemoteException {
-                    Message.obtain(
-                                    mHandler,
-                                    SATELLITE_SERVICE_DEPROVISION_SATELLITE,
-                                    new SatelliteDeProvision(token, errorCallback))
-                            .sendToTarget();
-                }
-
-                @Override
-                public void requestIsSatelliteProvisioned(
-                        IIntegerConsumer errorCallback, IBooleanConsumer callback)
-                        throws RemoteException {
-                    Message.obtain(
-                                    mHandler,
-                                    SATELLITE_SERVICE_REQUEST_IS_PROVISIONED,
-                                    new SatelliteIntBoolConsumer(errorCallback, callback))
                             .sendToTarget();
                 }
 

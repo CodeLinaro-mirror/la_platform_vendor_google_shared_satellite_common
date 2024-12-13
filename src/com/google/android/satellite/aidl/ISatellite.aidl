@@ -49,11 +49,6 @@ oneway interface ISatellite
             in ISatelliteCapabilitiesConsumer callback);
     void startSendingSatellitePointingInfo(in IIntegerConsumer resultCallback);
     void stopSendingSatellitePointingInfo(in IIntegerConsumer resultCallback);
-    void provisionSatelliteService(in String token, in byte[] provisionData,
-            in IIntegerConsumer resultCallback);
-    void deprovisionSatelliteService(in String token, in IIntegerConsumer resultCallback);
-    void requestIsSatelliteProvisioned(in IIntegerConsumer resultCallback,
-            in IBooleanConsumer callback);
     void pollPendingSatelliteDatagrams(in IIntegerConsumer resultCallback);
     void sendSatelliteDatagram(in SatelliteDatagram datagram, in boolean isEmergency,
             in IIntegerConsumer resultCallback);

@@ -24,13 +24,6 @@ import com.google.android.satellite.aidl.SatelliteModemState;
 
 oneway interface ISatelliteListener {
     /**
-     * Indicates that the satellite provision state has changed.
-     *
-     * @param provisioned True means the service is provisioned and false means it is not.
-     */
-    void onSatelliteProvisionStateChanged(in boolean provisioned);
-
-    /**
      * Indicates that new datagrams have been received on the device.
      *
      * @param datagram New datagram that was received.
@@ -70,4 +63,13 @@ oneway interface ISatelliteListener {
      * @param jsonMetric The json string encapsulating modem metrics
      */
     void onModemMetricUpdate(in String jsonMetric);
+
+    /**
+     * Called when CP report certain predefined modem events and
+     * pass these events to PSS for modem metric pulling.
+     *
+     * @param eventId The event that CP need to report to PSS
+     * @param eventData The data associated with the event
+     */
+    void onModemMetricEvent(in int eventId, in int eventData);
 }
