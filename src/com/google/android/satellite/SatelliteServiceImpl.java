@@ -114,18 +114,11 @@ public abstract class SatelliteServiceImpl extends Service {
         public void requestSatelliteListeningEnabled(
                 boolean enable, int timeout, IIntegerConsumer errorCallback) {}
 
-        public void requestSatelliteEnabled(
-                boolean enableSatellite, boolean enableDemoMode, IIntegerConsumer errorCallback) {}
-
         public void enableTerrestrialNetworkScanWhileSatelliteModeIsOn(
                 boolean enable, IIntegerConsumer errorCallback) {}
 
-        public void requestSatelliteEnabled(
-                SatelliteModemEnableRequestAttributes requestAttributes,
-                IIntegerConsumer errorCallback) {
-            requestSatelliteEnabled(
-                    requestAttributes.isEnabled, requestAttributes.isDemoMode, errorCallback);
-        }
+        public void requestSatelliteEnabled(SatelliteModemEnableRequestAttributes requestAttributes,
+                IIntegerConsumer errorCallback) {}
 
         public void requestIsSatelliteEnabled(
                 IIntegerConsumer errorCallback, IBooleanConsumer callback) {}
