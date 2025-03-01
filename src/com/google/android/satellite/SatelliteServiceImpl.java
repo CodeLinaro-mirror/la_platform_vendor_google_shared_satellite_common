@@ -80,6 +80,7 @@ public abstract class SatelliteServiceImpl extends Service {
     private static final int SATELLITE_SERVICE_REQUEST_UPDATE_PHONE_ID = 28;
     private static final int SATELLITE_SERVICE_REQUEST_UPDATE_NIDD_APN = 29;
     private static final int SATELLITE_SERVICE_REQUEST_UPDATE_SYSTEM_SELECTION_CHANNELS = 30;
+    private static final int SATELLITE_SERVICE_REQUEST_IS_RIL_CONNECTED = 31;
     public static final String SERVICE_INTERFACE =
             "com.google.android.satellite.SatelliteServiceImpl";
 
@@ -178,6 +179,8 @@ public abstract class SatelliteServiceImpl extends Service {
         public void updateSatellitePhoneId(String iccId, int phoneId, IBooleanConsumer callback) {}
 
         public void updateSatelliteNiddApn(String niddApn, IBooleanConsumer callback) {}
+
+        public void requestIsRilConnected(IBooleanConsumer resultCallback) {}
 
         @Override
         public abstract void close();
@@ -402,6 +405,11 @@ public abstract class SatelliteServiceImpl extends Service {
                             (SatelliteUpdateSatelliteNiddApn) message.obj;
                     mSatelliteServiceProvider.updateSatelliteNiddApn(
                             updateNiddApn.mNiddApn, updateNiddApn.mCallback);
+                    break;
+                case SATELLITE_SERVICE_REQUEST_IS_RIL_CONNECTED:
+                    if (mSatelliteServiceProvider == null) break;
+                    IBooleanConsumer isRilConnectedCallback = (IBooleanConsumer) message.obj;
+                    mSatelliteServiceProvider.requestIsRilConnected(isRilConnectedCallback);
                     break;
                 default:
                     break;
@@ -828,6 +836,16 @@ public abstract class SatelliteServiceImpl extends Service {
                                     mHandler,
                                     SATELLITE_SERVICE_REQUEST_UPDATE_NIDD_APN,
                                     new SatelliteUpdateSatelliteNiddApn(niddApn, callback))
+                            .sendToTarget();
+                }
+
+                @Override
+                public void requestIsRilConnected(IBooleanConsumer resultCallback) {
+                    checkCallerUid();
+                    Message.obtain(
+                                    mHandler,
+                                    SATELLITE_SERVICE_REQUEST_IS_RIL_CONNECTED,
+                                    resultCallback)
                             .sendToTarget();
                 }
             };
