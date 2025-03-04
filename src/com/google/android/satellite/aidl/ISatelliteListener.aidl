@@ -86,11 +86,4 @@ oneway interface ISatelliteListener {
      * @param eventData The data associated with the event
      */
     void onModemMetricEvent(in int eventId, in int eventData);
-
-    /**
-     * Called when RIL connection status changes.
-     *
-     * @param connected when RIL connection available returns the true else returns false
-     */
-    void onRilConnectionChanged(in boolean connected);
 }
