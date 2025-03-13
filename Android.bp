@@ -15,5 +15,5 @@ android_library {
 	    ],
     },
     min_sdk_version: "35",
-    target_sdk_version: "current",
+    target_sdk_version: "35",
 }
