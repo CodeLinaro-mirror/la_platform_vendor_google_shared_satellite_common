@@ -1,5 +1,7 @@
 package com.google.android.satellite.aidl;
 
+import com.google.android.satellite.aidl.SatelliteInfo;
+
 parcelable SystemSelectionSpecifier {
     /** Network plmn associated with channel information. */
     String mMccMnc;
@@ -16,4 +18,10 @@ parcelable SystemSelectionSpecifier {
      * Maximum length of the vector is 32.
      */
     int[] mEarfcs;
+
+    /* The list of satellites configured for the current location */
+    SatelliteInfo[] satelliteInfos;
+
+    /* The list of tag IDs associated with the current location */
+    int[] tagIds;
 }

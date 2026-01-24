@@ -91,6 +91,17 @@ public class SatelliteUtils {
         }
     }
 
+    public static class SatelliteSuspendRequest {
+        public final boolean mEnable;
+        public final IIntegerConsumer mErrorCallback;
+
+        SatelliteSuspendRequest(boolean enable,
+                                        IIntegerConsumer errorCallback) {
+            this.mEnable = enable;
+            this.mErrorCallback = errorCallback;
+        }
+    }
+
     public static class SatelliteSendDatagram {
         SatelliteDatagram mDatagram;
         boolean mIsEmergency;
