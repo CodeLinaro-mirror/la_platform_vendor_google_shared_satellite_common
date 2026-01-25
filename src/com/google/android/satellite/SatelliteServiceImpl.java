@@ -11,7 +11,6 @@ import android.os.Message;
 import android.os.Process;
 import android.os.RemoteException;
 import android.util.Log;
-
 import com.google.android.satellite.SatelliteUtils.SatelliteCapabilities;
 import com.google.android.satellite.SatelliteUtils.SatelliteConfig;
 import com.google.android.satellite.SatelliteUtils.SatelliteEnableCellularMode;
@@ -26,6 +25,7 @@ import com.google.android.satellite.SatelliteUtils.SatelliteRequestSignalStrengt
 import com.google.android.satellite.SatelliteUtils.SatelliteSendDatagram;
 import com.google.android.satellite.SatelliteUtils.SatelliteSetSatelliteEnabledForCarrier;
 import com.google.android.satellite.SatelliteUtils.SatelliteSetSatellitePlmn;
+import com.google.android.satellite.SatelliteUtils.SatelliteSuspendRequest;
 import com.google.android.satellite.SatelliteUtils.SatelliteUpdateSatelliteNiddApn;
 import com.google.android.satellite.SatelliteUtils.SatelliteUpdateSatellitePhoneId;
 import com.google.android.satellite.SatelliteUtils.SatelliteUpdateSatelliteSubscription;
@@ -39,7 +39,6 @@ import com.google.android.satellite.aidl.ISatelliteListener;
 import com.google.android.satellite.aidl.SatelliteDatagram;
 import com.google.android.satellite.aidl.SatelliteModemEnableRequestAttributes;
 import com.google.android.satellite.aidl.SystemSelectionSpecifier;
-
 import java.util.List;
 
 /**
@@ -81,6 +80,7 @@ public abstract class SatelliteServiceImpl extends Service {
     private static final int SATELLITE_SERVICE_REQUEST_UPDATE_NIDD_APN = 29;
     private static final int SATELLITE_SERVICE_REQUEST_UPDATE_SYSTEM_SELECTION_CHANNELS = 30;
     private static final int SATELLITE_SERVICE_REQUEST_IS_RIL_CONNECTED = 31;
+    public static final int SATELLITE_SERVICE_REQUEST_SUSPEND = 32;
     public static final String SERVICE_INTERFACE =
             "com.google.android.satellite.SatelliteServiceImpl";
 
@@ -101,6 +101,9 @@ public abstract class SatelliteServiceImpl extends Service {
 
         public void enableTerrestrialNetworkScanWhileSatelliteModeIsOn(
                 boolean enable, IIntegerConsumer errorCallback) {}
+
+        public void requestSatelliteSuspended(boolean enable,
+                IIntegerConsumer errorCallback) {}
 
         public void requestSatelliteEnabled(SatelliteModemEnableRequestAttributes requestAttributes,
                 IIntegerConsumer errorCallback) {}
@@ -230,6 +233,14 @@ public abstract class SatelliteServiceImpl extends Service {
                     mSatelliteServiceProvider.enableTerrestrialNetworkScanWhileSatelliteModeIsOn(
                             satelliteEnabledCellularMode.mEnable,
                             satelliteEnabledCellularMode.mErrorCallback);
+                    break;
+                case SATELLITE_SERVICE_REQUEST_SUSPEND:
+                    if (mSatelliteServiceProvider == null) break;
+                    SatelliteSuspendRequest suspendSatelliteMode =
+                            (SatelliteSuspendRequest)message.obj;
+                    mSatelliteServiceProvider.requestSatelliteSuspended(
+                            suspendSatelliteMode.mEnable,
+                            suspendSatelliteMode.mErrorCallback);
                     break;
                 case SATELLITE_SERVICE_REQUEST_ENABLED:
                     if (mSatelliteServiceProvider == null) break;
@@ -520,6 +531,16 @@ public abstract class SatelliteServiceImpl extends Service {
                                     mHandler,
                                     SATELLITE_SERVICE_ENABLE_CELLULAR_MODEM,
                                     new SatelliteEnableCellularMode(enable, errorCallback))
+                            .sendToTarget();
+                }
+
+                @Override
+                public void requestSatelliteSuspended(
+                        boolean enable, IIntegerConsumer errorCallback) throws RemoteException {
+                    checkCallerUid();
+                    Message.obtain(mHandler,
+                                   SATELLITE_SERVICE_REQUEST_SUSPEND,
+                                   new SatelliteSuspendRequest(enable, errorCallback))
                             .sendToTarget();
                 }
 
