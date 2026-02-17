@@ -83,4 +83,6 @@ oneway interface ISatellite
     void updateSatellitePhoneId(in String iccId, in int phoneId, IBooleanConsumer callback);
     void updateSatelliteNiddApn(in String niddApn, IBooleanConsumer callback);
     void requestIsRilConnected(in IBooleanConsumer resultCallback);
+    void requestSatelliteSuspended(in boolean enabled,
+        in IIntegerConsumer errorCallback);
 }
